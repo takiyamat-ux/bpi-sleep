@@ -63,7 +63,7 @@ body{touch-action:pan-y pinch-zoom}
   .note,p,h3,summary{overflow-wrap:anywhere}
 }
 @media (max-width:370px){table{font-size:10px}th,td{padding:3px 2px}.top h1{font-size:14px}.top h1 small{display:none}.load .btn{padding:0 5px}.bar .kpis .kpi{padding:0 4px}.bar .kpi em{font-size:9px}.bar .seg button{padding:0 6px;font-size:11px}.bar>details.set summary{padding:0 5px;font-size:11px}.bar .kpi b{font-size:10px!important}.bar .kpi small{font-size:8px!important}.bar .kpis .kpi{padding-left:4px!important}.headline h2{font-size:10px}}
-.tabs,.tablewrap{overscroll-behavior-x:contain;overscroll-behavior-y:auto}
+.tabs,.tablewrap{overscroll-behavior:none;overscroll-behavior-y:auto}
 .btn .sm{display:none}
 /* ---- スマホ（幅600px以下）: 文字と余白を詰めて見やすく ---- */
 @media (max-width:600px){
@@ -82,9 +82,9 @@ body{touch-action:pan-y pinch-zoom}
   .bar .kpis{grid-template-columns:repeat(4,auto)!important;justify-content:space-between}.bar .kpis .kpi{padding:0 0 0 6px!important}.bar .kpis .kpi:first-child{padding-left:0!important}
   .panel{padding:10px;border-radius:10px;margin-bottom:10px}
   /* グラフは枠（パネルの線・角丸・背景）をなくし、画面の横幅いっぱい・上下の間隔なしで並べる */
-  .panel:has(> .plot){padding:0;margin:0 -8px 0;border:0;border-radius:0;background:transparent;box-shadow:none}
-  .panel:has(> .plot) .phead{padding:6px 10px 0}
-  .panel:has(> .plot) > :not(.plot):not(.phead):not(.hleg){margin-left:10px;margin-right:10px}.panel > .plot{margin:0}.phead{padding:4px 6px 0}
+  .panel:has(> .plot),.panel:has(> .pw){padding:0;margin:0 -8px 0;border:0;border-radius:0;background:transparent;box-shadow:none}
+  .panel:has(> .plot) .phead,.panel:has(> .pw) .phead{padding:6px 10px 0}
+  .panel:has(> .plot) > :not(.plot):not(.phead):not(.hleg):not(.pw),.panel:has(> .pw) > :not(.plot):not(.phead):not(.hleg):not(.pw){margin-left:10px;margin-right:10px}.panel > .plot{margin:0}.phead{padding:4px 6px 0}
   .memo{margin-left:0;margin-right:0}.panel h3{font-size:15px}
   .bar{padding:8px 10px;gap:6px}.bar .kpi small,.bar .kpi em{font-size:11px}.bar .kpi b{font-size:19px}
   .bar>.ctrl .lbl{display:none}.bar .seg button{min-height:30px;padding:0 8px;font-size:12px;white-space:nowrap}
@@ -252,6 +252,15 @@ details.set:not([open])>summary .sc,details.set[open]>summary .so{display:none}
 .headline h2 span.wd1,.headline h2 span.wd2,.headline h2 span.wd3,.headline h2 span.wd4,.headline h2 span.wd5{color:inherit!important}
 .tab.sun{color:#ff9a90}.tab.sat{color:#8fb8ff}
 .tab.sun[aria-selected=true]{color:#d93025}.tab.sat[aria-selected=true]{color:#1a5fd0}
+/* 集計表: 表の中を縦横にスクロールし、日付の行（上）と項目名の列（左）を固定する */
+.tablewrap.hscroll{max-height:calc(100vh - var(--hdr,86px) - 104px);overflow:auto;overscroll-behavior:none}
+.tablewrap.hscroll thead th{position:sticky;top:0;background:var(--panel,#fff);z-index:2;box-shadow:0 1px 0 var(--line)}
+.tablewrap.hscroll thead th:first-child{left:0;z-index:3} .tablewrap.hscroll tbody th{position:sticky;left:0;background:var(--panel,#fff);z-index:1;box-shadow:1px 0 0 var(--line)} .tablewrap.hscroll thead th:first-child{box-shadow:1px 1px 0 var(--line)} .tablewrap.hscroll td,.tablewrap.hscroll thead th{white-space:nowrap} .tablewrap.hscroll .gl{position:sticky;left:6px;display:inline-block}
+/* 集計表はスマホでも横にスクロールできるように（左の項目名の列は固定） */
+@media (max-width:760px){#view .tablewrap.hscroll{overflow-x:auto!important;touch-action:auto!important;overscroll-behavior:none;-webkit-overflow-scrolling:touch}#view .tablewrap.hscroll table{width:auto!important;max-width:none!important}#view .tablewrap.hscroll th,#view .tablewrap.hscroll td{white-space:nowrap}#view .tablewrap.hscroll .gl{position:sticky;left:6px;display:inline-block}#view .tablewrap.hscroll tbody th{width:6.4em;min-width:6.4em;max-width:6.4em;white-space:normal;line-height:1.15;font-size:11px;padding-left:4px;padding-right:4px}#view .tablewrap.hscroll tbody th{position:sticky;left:0;background:var(--panel,#fff);z-index:1}#view .tablewrap.hscroll thead th:first-child{position:sticky;left:0;top:0;background:var(--panel,#fff);z-index:3}}
+/* 集計のグラフは高さ 2/3（PC 380→253px、スマホ 280→187px） */
+.plot.sumplot{height:253px}
+@media (max-width:760px){#view .plot.sumplot{height:187px}}
 /* グラフ名の行の凡例 */
 .leg{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0;flex:1 1 auto;overflow:hidden}
 .leg button{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:2px 1px;font-size:12px;color:var(--ink);white-space:nowrap;cursor:pointer;overflow:hidden;text-overflow:ellipsis}
@@ -259,6 +268,7 @@ details.set:not([open])>summary .sc,details.set[open]>summary .so{display:none}
 .leg i{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}
 .leg i.line{width:14px;height:3px;border-radius:2px}
 .leg i.sq{border-radius:2px}
+.leg i.ring{background:#fff;border:2px solid var(--c);width:6px;height:6px}
 .phead > h3,.phead > .mini{flex:none;white-space:nowrap}
 .leg i.open{border-radius:1px;background:transparent;border:1.5px solid var(--c);width:7px;height:7px}
 .pw{position:relative}
@@ -284,7 +294,7 @@ details.set:not([open])>summary .sc,details.set[open]>summary .so{display:none}
 .rel{margin:4px 0 8px;font-size:13px}.rel span{font-size:11.5px;color:var(--mute)}
 .rel-ok{color:#1e8e3e}.rel-mid{color:#b06000}.rel-bad{color:#d93025}
 .relk{font-style:normal;font-size:.6em;margin-left:3px;vertical-align:.35em;font-weight:700}
-@media (max-width:760px){ .stick,#view .panel:has(> .plot){max-width:none!important} }
+@media (max-width:760px){ .stick,#view .panel:has(> .plot),#view .panel:has(> .pw){max-width:none!important} }
 @media (max-width:370px){
   #view .headline h2{font-size:16px!important}
   #view .bar .kpi b{font-size:16px!important}
@@ -1233,7 +1243,9 @@ async function loadBpi(files) {
   let ok = 0, msg = [];
   for (const f of files) {
     try {
-      const n = newNight(BPI.parseBPICsv(await f.text()), f.name);
+      const txt = await f.text();
+      const n = newNight(BPI.parseBPICsv(txt), f.name);
+      n.setList = readSetList(txt);
       assignApple(n);
       const i = nights.findIndex((x) => x.id === n.id || nd(x) === nd(n)); // 同じ夜（以前の版の id も含む）は置き換える
       if (i >= 0) { if (nights[i].id !== n.id) cache.delete(nights[i].id); nights[i] = n; } else nights.push(n);
@@ -1431,7 +1443,7 @@ function narrowLayout(L) {
   const timeX = L.xaxis && L.xaxis.type === 'date';
   L.margin = { ...m, l: timeX ? 30 : Math.min(m.l ?? 56, 40), r: timeX ? 22 : Math.min(m.r ?? 56, 34), t: Math.min(m.t ?? 10, timeX ? 20 : 26), b: Math.min(m.b ?? 44, timeX ? 20 : 30) };
   if (timeX && L.xaxis) { L.xaxis.ticklen = 3; L.xaxis.automargin = false; } // 余白を固定して、グラフどうしの高さと位置をそろえる
-  ['yaxis', 'yaxis2'].forEach((k) => { if (L[k]) { L[k].title = undefined; L[k].tickfont = { size: 10 }; } });
+  ['yaxis', 'yaxis2'].forEach((k) => { if (L[k]) { L[k].title = undefined; L[k].tickfont = { ...(L[k].tickfont || {}), size: Math.min(10, (L[k].tickfont && L[k].tickfont.size) || 10) }; if (timeX) { L[k].automargin = false; L[k].ticklabelstandoff = 2; } } }); // 縦軸の文字で余白が広がらないように（時刻軸のグラフの幅をそろえる）
   if (L.xaxis) { if (L.xaxis.type === 'date') L.xaxis.title = undefined; L.xaxis.tickfont = { size: 10 }; }
   L.legend = { ...(L.legend || {}), font: { size: 9 } };
   L.font = { ...(L.font || {}), size: 10 };
@@ -1458,16 +1470,17 @@ function htmlLegend(plotId, legId, order) {
   };
 }
 // グラフ名の行に置く凡例（押すとその系列の表示・非表示を切り替え）。すべてのグラフ共通
-const LEG_ORDER = { pBP: ['SBP', '脈拍', '体動', '血流', '姿勢', '覚醒', 'CVRR2'] };
+const LEG_ORDER = { pBP: ['SBP', '脈拍', '体動', '血流', '姿勢', '覚醒', 'CVRR2'], sAcc: ['総合'], sAccML: ['総合'] };
 function legendInto(el, lg, order) {
   if (!el || !lg || !el.data) return;
   const items = [], seen = new Set();
   el.data.forEach((t, i) => {
     if (t.showlegend === false || !t.name || t.type === 'heatmap') return;
     const key = t.legendgroup || ('#' + i); if (seen.has(key)) return; seen.add(key);
-    const c = (t.marker && (Array.isArray(t.marker.color) ? null : (t.marker.color || (t.marker.line && t.marker.line.color)))) || (t.line && t.line.color) || (t.increasing && t.increasing.line && t.increasing.line.color) || '#888';
+    const ring = t.marker && /^#fff(fff)?$/i.test(String(t.marker.color || '')) && t.marker.line && t.marker.line.color; // 白抜きの丸（縁の色で表示）
+    const c = ring || (t.marker && (Array.isArray(t.marker.color) ? null : (t.marker.color || (t.marker.line && t.marker.line.color)))) || (t.line && t.line.color) || (t.increasing && t.increasing.line && t.increasing.line.color) || '#888';
     const sym = t.type === 'bar' ? 'sq' : t.mode && t.mode.includes('lines') && !(t.mode.includes('markers')) ? 'line' : (t.marker && String(t.marker.symbol || '').includes('line') ? 'line' : (t.marker && String(t.marker.symbol || '').includes('open') ? 'open' : (t.marker && String(t.marker.symbol || '').includes('square') ? 'sq' : 'dot')));
-    items.push({ i, name: t.name, c, sym, grp: t.legendgroup });
+    items.push({ i, name: t.name, c, sym: ring ? 'ring' : sym, grp: t.legendgroup });
   });
   if (order) items.sort((a, b) => (order.indexOf(a.name) + 1 || 99) - (order.indexOf(b.name) + 1 || 99));
   const off = (t) => t.visible === false || t.visible === 'legendonly';
@@ -1508,7 +1521,7 @@ function bindTouch(el, area, onAxis) {
   const push = (u) => { pend = { ...(pend || {}), ...u }; if (!raf) raf = requestAnimationFrame(flush); };
   const fx = () => el._fullLayout && el._fullLayout.xaxis, fy = () => el._fullLayout && el._fullLayout.yaxis;
   const yFixed = () => { const y = el.layout && el.layout.yaxis; return !y || y.fixedrange; };
-  const dateX = () => area.closest('.tov') && area.closest('.tov')._dateX !== false && el.layout && el.layout.xaxis && el.layout.xaxis.type === 'date';
+  const dateX = () => !!xKind(el); // 時刻の軸と、集計の夜の並びの軸の両方で横の操作をする
   const xr = () => fx().range.map(toMs), yr = () => fy().range.slice();
   area.addEventListener('touchstart', (e) => {
     const t = e.touches;
@@ -1533,9 +1546,9 @@ function bindTouch(el, area, onAxis) {
       }
       if (g.mode === 'panx') {
         e.preventDefault();
-        const span = g.xr[1] - g.xr[0], [lo, hi] = dataExtent(el); let a = g.xr[0] - dx * span / g.len, b = a + span;
+        const span = g.xr[1] - g.xr[0], [lo, hi] = xExtent(el); let a = g.xr[0] - dx * span / g.len, b = a + span;
         if (isFinite(lo) && span < hi - lo) { if (a < lo) { a = lo; b = lo + span; } if (b > hi) { b = hi; a = hi - span; } }
-        push({ 'xaxis.range': [iso(a), iso(b)] });
+        push({ 'xaxis.range': [xOut(el, a), xOut(el, b)] });
       } else if (g.mode === 'pany') {
         e.preventDefault();
         const span = g.yr[1] - g.yr[0], d = dy * span / g.len;
@@ -1547,10 +1560,10 @@ function bindTouch(el, area, onAxis) {
       if (!g.mode) { if (Math.abs(dx - g.dx0) < 10 && Math.abs(dy - g.dy0) < 10) return; g.mode = Math.abs(dx - g.dx0) >= Math.abs(dy - g.dy0) ? 'zx' : 'zy'; }
       if (g.mode === 'zx' && g.xr) {
         const k = Math.max(0.05, Math.min(20, g.dx0 / Math.max(dx, 10))), span0 = g.xr[1] - g.xr[0];
-        const c = g.xr[0] + (g.cx / g.xlen) * span0, span = Math.max(5 * 60000, span0 * k), [lo, hi] = dataExtent(el);
+        const c = g.xr[0] + (g.cx / g.xlen) * span0, span = Math.max(xMinSpan(el), span0 * k), [lo, hi] = xExtent(el);
         let a = c - (g.cx / g.xlen) * span, b = a + span;
         if (isFinite(lo)) { if (b - a >= hi - lo) { a = lo; b = hi; } else { if (a < lo) { b += lo - a; a = lo; } if (b > hi) { a -= b - hi; b = hi; } } }
-        push({ 'xaxis.range': [iso(a), iso(b)] });
+        push({ 'xaxis.range': [xOut(el, a), xOut(el, b)] });
       } else if (g.mode === 'zy' && g.yr) {
         const k = Math.max(0.05, Math.min(20, g.dy0 / Math.max(dy, 10))), span0 = g.yr[1] - g.yr[0];
         const fr = 1 - g.cy / g.ylen, c = g.yr[0] + fr * span0, span = span0 * k;
@@ -1577,7 +1590,7 @@ function bindTouch(el, area, onAxis) {
     if (e.touches.length === 0) g = null;
   }, { passive: false });
 }
-const plot = (id, data, layout) => { const el = document.getElementById(id); if (el) { const L = baseLayout(layout); ['xaxis', 'yaxis', 'yaxis2'].forEach((k) => { if (L[k]) L[k] = JSON.parse(JSON.stringify(L[k])); }); ['yaxis', 'yaxis2'].forEach((k) => { if (L[k] && L[k].hoverformat === undefined) L[k].hoverformat = '.0f'; }); /* マウスを合わせたときの縦軸の値は四捨五入して整数で */ if (innerWidth <= 600) narrowLayout(L); const touch = useTouchUI(); const slot = document.querySelector(`[data-leg="${id}"]`); if (slot) L.showlegend = false; /* 凡例はグラフ名の行に HTML で */ if (touch) { L.dragmode = false; } /* 軸の設定をグラフごとに別の物にする（共有すると連動の判定が狂う） */ Plotly.react(el, data, L, { responsive: true, displaylogo: false, doubleClick: false, modeBarButtonsToRemove: ['lasso2d', 'select2d'], displayModeBar: false /* 操作はグラフ上で行うので、右上の操作ボックスは出さない */ }); if (slot) legendInto(el, slot, LEG_ORDER[id]); zoomOutOnReverseDrag(el); syncXOn(el); if (touch) attachTouch(el, L); else attachWheel(el); } };
+const plot = (id, data, layout) => { const el = document.getElementById(id); if (el) { const L = baseLayout(layout); ['xaxis', 'yaxis', 'yaxis2'].forEach((k) => { if (L[k]) L[k] = JSON.parse(JSON.stringify(L[k])); }); ['yaxis', 'yaxis2'].forEach((k) => { if (L[k] && L[k].hoverformat === undefined) L[k].hoverformat = '.0f'; }); /* マウスを合わせたときの縦軸の値は四捨五入して整数で */ if (innerWidth <= 600) narrowLayout(L); const touch = useTouchUI(); const slot = document.querySelector(`[data-leg="${id}"]`); if (slot) L.showlegend = false; /* 凡例はグラフ名の行に HTML で */ if (touch) { L.dragmode = false; } /* 軸の設定をグラフごとに別の物にする（共有すると連動の判定が狂う） */ Plotly.react(el, data, L, { responsive: true, displaylogo: false, doubleClick: false, modeBarButtonsToRemove: ['lasso2d', 'select2d'], displayModeBar: false /* 操作はグラフ上で行うので、右上の操作ボックスは出さない */ }); if (slot) legendInto(el, slot, LEG_ORDER[id]); el._xFull = null; if (xKind(el) === 'idx') { const r = xCur(el); if (r) el._xFull = r; } zoomOutOnReverseDrag(el); syncXOn(el); if (touch) attachTouch(el, L); else attachWheel(el); } };
 // ---------- PCのグラフ操作（マウス） ----------
 // ホイール: ページのスクロール　／　Shift＋ホイール（またはトラックパッドの横スクロール）: 時刻を移動
 // 縦軸（左の目盛り）の上でホイール: 縦軸を移動
@@ -1614,6 +1627,16 @@ function attachWheel(el) {
 }
 // 時刻軸のグラフで、左クリックしたまま右から左へドラッグすると縮小（表示幅を2倍。データの範囲を上限）
 const toMs = (v) => (typeof v === 'number' ? v : new Date(String(v).trim().replace(' ', 'T') + 'Z').getTime());
+// 横軸の種類: 'date'（時刻）／'idx'（集計の夜の並びなど、番号で位置が決まる軸）／null（操作しない）
+function xKind(el) { const xa = el && el.layout && el.layout.xaxis; if (!xa) return null; if (xa.type === 'date') return 'date'; if (xa.type === 'multicategory') return null; return 'idx'; }
+const xOut = (el, v) => (xKind(el) === 'date' ? iso(v) : v);
+const xMinSpan = (el) => (xKind(el) === 'date' ? 5 * 60000 : 1);
+function xCur(el) { const xa = el.layout && el.layout.xaxis, f = el._fullLayout && el._fullLayout.xaxis; const r = (xa && xa.range) || (f && f.range); return r ? r.map(toMs) : null; }
+function xExtent(el) {
+  if (xKind(el) === 'date') return dataExtent(el);
+  if (el._xFull) return el._xFull;
+  const r = xCur(el); return r || [-Infinity, Infinity];
+}
 // 時刻軸のグラフどうしで横軸の表示範囲を連動させる（拡大・縮小・パン・ダブルクリック）
 let syncingX = false;
 function syncXOn(el) {
@@ -1621,12 +1644,12 @@ function syncXOn(el) {
   el._syncReady = true;
   el.on('plotly_relayout', (ev) => {
     if (syncingX || !ev || !Object.keys(ev).some((k) => k.startsWith('xaxis'))) return;
-    const xa = el.layout && el.layout.xaxis;
-    if (!xa || xa.type !== 'date' || !xa.range) return;
+    const xa = el.layout && el.layout.xaxis, kind = xKind(el);
+    if (!xa || !kind || !xa.range) return;
     const rng = xa.range.slice();
-    const same = (r) => r && Math.abs(toMs(r[0]) - toMs(rng[0])) < 1000 && Math.abs(toMs(r[1]) - toMs(rng[1])) < 1000;
+    const tol = kind === 'date' ? 1000 : 1e-6, same = (r) => r && Math.abs(toMs(r[0]) - toMs(rng[0])) < tol && Math.abs(toMs(r[1]) - toMs(rng[1])) < tol;
     // すでに同じ範囲のグラフには送らない（非同期のイベントで往復し続けないように）
-    const others = [...document.querySelectorAll('.plot')].filter((o) => o !== el && o.layout && o.layout.xaxis && o.layout.xaxis.type === 'date' && !same(o.layout.xaxis.range));
+    const others = [...document.querySelectorAll('.plot')].filter((o) => o !== el && xKind(o) === kind && (kind === 'date' || current === 'sum') && o.layout.xaxis && !same(o.layout.xaxis.range)); // 時刻どうし、集計では夜の並びどうしを連動
     if (!others.length) return;
     syncingX = true;
     try { others.forEach((o) => Plotly.relayout(o, { 'xaxis.range': rng, 'xaxis.autorange': false })); } finally { syncingX = false; }
@@ -1643,18 +1666,19 @@ function panOnRightDrag(el) {
   let st = null, raf = 0, pend = null;
   el.addEventListener('mousedown', (e) => {
     const xa = el.layout && el.layout.xaxis;
-    if (e.button !== 2 || !xa || xa.type !== 'date' || !xa.range) return;
+    const cr = xCur(el);
+    if (e.button !== 2 || !xa || !xKind(el) || !cr) return;
     e.stopPropagation();
     const px = (el._fullLayout && el._fullLayout.xaxis && el._fullLayout.xaxis._length) || el.clientWidth || 1;
-    st = { x: e.clientX, a: toMs(xa.range[0]), b: toMs(xa.range[1]), px };
+    st = { x: e.clientX, a: cr[0], b: cr[1], px };
     document.body.style.cursor = 'grabbing';
   }, true);
   window.addEventListener('mousemove', (e) => {
     if (!st) return;
-    const w = st.b - st.a, [lo, hi] = dataExtent(el);
+    const w = st.b - st.a, [lo, hi] = xExtent(el);
     let d = -(e.clientX - st.x) * w / st.px, a = st.a + d, b = st.b + d;
     if (isFinite(lo) && w < hi - lo) { if (a < lo) { b += lo - a; a = lo; } if (b > hi) { a -= b - hi; b = hi; } }
-    pend = [iso(a), iso(b)];
+    pend = [xOut(el, a), xOut(el, b)];
     if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (pend) Plotly.relayout(el, { 'xaxis.range': pend }); });
   });
   window.addEventListener('mouseup', (e) => { if (st && e.button === 2) { st = null; document.body.style.cursor = ''; } });
@@ -1665,11 +1689,11 @@ function zoomOutOnReverseDrag(el) {
   panOnRightDrag(el);
   let start = null;
   el.addEventListener('mousedown', (e) => {
-    const xa = el.layout && el.layout.xaxis;
-    if (e.button !== 0 || !xa || xa.type !== 'date' || !xa.range) { start = null; return; }
+    const xa = el.layout && el.layout.xaxis, cr = xCur(el);
+    if (e.button !== 0 || !xa || !xKind(el) || !cr) { start = null; return; }
     const ya = el.layout.yaxis || {};
     const fy = el._fullLayout && el._fullLayout.yaxis;
-    start = { x: e.clientX, y: e.clientY, xr: xa.range.slice(), yr: ya.range ? ya.range.slice() : null, yauto: ya.autorange, yfull: fy && fy.range ? fy.range.slice() : null };
+    start = { x: e.clientX, y: e.clientY, xr: cr.map((v) => xOut(el, v)), yr: ya.range ? ya.range.slice() : null, yauto: ya.autorange, yfull: fy && fy.range ? fy.range.slice() : null };
   }, true);
   window.addEventListener('mouseup', (e) => { if (start) { start.dx = e.clientX - start.x; start.dy = e.clientY - start.y; } }, true);
   el.on('plotly_relayout', (ev) => {
@@ -1684,11 +1708,11 @@ function zoomOutOnReverseDrag(el) {
       return;
     }
     if (!(s.dx < -10) || !('xaxis.range[0]' in ev)) return;
-    const [lo, hi] = dataExtent(el);
+    const [lo, hi] = xExtent(el);
     const a = toMs(s.xr[0]), b = toMs(s.xr[1]), c = (a + b) / 2, w = (b - a) * 2;
     let n0 = c - w / 2, n1 = c + w / 2;
     if (isFinite(lo)) { if (n1 - n0 >= hi - lo) { n0 = lo; n1 = hi; } else if (n0 < lo) { n1 += lo - n0; n0 = lo; } else if (n1 > hi) { n0 -= n1 - hi; n1 = hi; } }
-    const upd = { 'xaxis.range': [iso(n0), iso(n1)] };
+    const upd = { 'xaxis.range': [xOut(el, n0), xOut(el, n1)] };
     if (s.yr) upd['yaxis.range'] = s.yr; else upd['yaxis.autorange'] = true;
     el._zoomOutBusy = true;
     Promise.resolve(Plotly.relayout(el, upd)).finally(() => { el._zoomOutBusy = false; });
@@ -1703,15 +1727,26 @@ const EV_PRESET = ['トイレ', '目覚め', '夢', '寝返り', '物音', '水�
 const EV_COLOR = '#7b3fe4', EV_LINE = 'rgba(123,63,228,.35)'; // 札の文字は濃く、点線は薄く
 let evTimes = null;
 const curNight = () => nights.find((x) => x.id === current);
+// ラベルの札: 楕円（角の丸い枠）は図形で描き、文字は枠なしの注釈で重ねる。札の大きさは画面上のピクセルで固定
+const EV_FS = 10, EV_Y = 145, EV_H = 15; // EV_Y: 札の中心の高さ（血圧軸の値）。札の上端が 150 付近になり、入眠・起床の文字（150 より上）と重ならない
+let evCtx = null;
+function evTextW(t) { try { evCtx = evCtx || document.createElement('canvas').getContext('2d'); evCtx.font = `${EV_FS}px ${getComputedStyle(document.body).fontFamily}`; return evCtx.measureText(t).width; } catch (e) { return t.length * EV_FS; } }
+function evPill(e) {
+  const w = Math.ceil(evTextW(e.text)) + 12, h = EV_H / 2, r = h, x0 = -w / 2, x1 = w / 2; // 点線の真上に中央合わせ
+  // 楕円の吹き出し（下向きの矢印つき）。ピクセル指定では上が＋、下が－
+  const a = 4, t = 6;
+  const path = `M ${x0 + r},${h} L ${x1 - r},${h} Q ${x1},${h} ${x1},0 Q ${x1},${-h} ${x1 - r},${-h} L ${a},${-h} L 0,${-h - t} L ${-a},${-h} L ${x0 + r},${-h} Q ${x0},${-h} ${x0},0 Q ${x0},${h} ${x0 + r},${h} Z`;
+  return { type: 'path', xref: 'x', yref: 'y', xsizemode: 'pixel', ysizemode: 'pixel', xanchor: iso(e.t), yanchor: EV_Y, path, fillcolor: 'rgba(255,255,255,.9)', line: { color: EV_COLOR, width: 1 }, layer: 'above', w };
+}
 function evShapes(n, kind) {
-  return (n.events || []).map((e) => kind === 'bp'
-    ? { type: 'line', xref: 'x', yref: 'y', x0: iso(e.t), x1: iso(e.t), y0: 0, y1: 165, line: { color: EV_LINE, width: 1.2, dash: 'dot' } }
-    : { type: 'line', xref: 'x', yref: 'y2', x0: iso(e.t), x1: iso(e.t), y0: -1, y1: 4, line: { color: EV_LINE, width: 1.2, dash: 'dot' } });
+  return (n.events || []).flatMap((e) => kind === 'bp'
+    ? [(({ w, ...sh }) => sh)(evPill(e))] // 推定血圧のグラフは点線なし（吹き出しの矢印で時刻を示す）
+    : [{ type: 'line', xref: 'x', yref: 'y2', x0: iso(e.t), x1: iso(e.t), y0: -1, y1: 4, line: { color: EV_LINE, width: 1.2, dash: 'dot' } }]);
 }
 function evAnns(n, kind) {
   if (kind !== 'bp') return [];
-  return (n.events || []).map((e, i) => ({ x: iso(e.t), y: 163, xref: 'x', yref: 'y', text: esc(e.text), showarrow: false, yanchor: 'top', xanchor: 'left', xshift: 2,
-    font: { size: 11, color: EV_COLOR }, bgcolor: 'rgba(255,255,255,.85)', bordercolor: EV_COLOR, borderwidth: 1, borderpad: 2, captureevents: true, name: 'ev' + i }));
+  return (n.events || []).map((e, i) => ({ x: iso(e.t), y: EV_Y, xref: 'x', yref: 'y', text: esc(e.text), showarrow: false, yanchor: 'middle', xanchor: 'center', xshift: 0,
+    font: { size: EV_FS, color: EV_COLOR }, captureevents: true, name: 'ev' + i }));
 }
 // ラベルだけを描き直す（拡大・移動した表示はそのまま）
 function refreshEvents(n) {
@@ -1790,7 +1825,20 @@ function xRange(n, a) {
 }
 
 // ---------- 生データ（読み込んだCSVの測定データ）を別ウィンドウで表示 ----------
-const RAW_COLS = ['BPN (BPI)', 'SBP', 'DBP', 'HR (脈拍)', 'VB (血流量)', 'Taido (体動A)', 'noise (体動M)', 'data_max', 'data_max2', 'data_min', 'EST', null, 'TimeFix'];
+// CSV 先頭の設定値（測定間隔〜体動係数の 22 行）。読み込み時に項目名ごと残す。以前に保存したデータは項目名の既定値で表示する
+const SET_KEYS = ['L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'P3', 'P4', 'P5', 'SBP', 'DBP', 'PTT0', 'ALPHA', 'VB0', 'K', 'm', 'HR0', 'ALPHA2', 'KK', 'P6', 'P7', 'P8'];
+const SET_LABELS = ['測定間隔', '計測時間（通常）', '計測時間（リアル）', 'LED色', 'LED電流', 'LEDPWM', '移動平均数', '周波数上限', '周波数オフセット', 'SBP0', 'DBP0', 'BPN0', 'α係数', 'VB0', '係数k', '脈圧係数m', 'HR0', 'α係数2', 'k2', 'ノイズオフセット', 'ノイズ係数', '体動係数'];
+function readSetList(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const ls = text.split('\n').slice(0, SET_KEYS.length).map((l) => l.replace(/\r$/, '').split(','));
+  return ls.map((a) => [(a[0] || '').trim(), (a[1] == null ? '' : a[1]).trim()]);
+}
+function setList(n) {
+  if (n.setList && n.setList.length) return n.setList;
+  const st = n.settings || {};
+  return SET_KEYS.map((k, i) => [SET_LABELS[i], st[k] == null ? '' : String(st[k])]);
+}
+const RAW_COLS = ['BPN', 'SBP', 'DBP', 'HR', 'VB', '体動A', '体動M', 'max', 'max2', 'min', 'EST', null, 'TimeFix'];
 function rawHtml(n) {
   const cols = RAW_COLS.map((c, i) => [c, i]).filter(([c]) => c);
   const a = result(n), on = a.res.onset, off = a.res.wake;
@@ -1799,12 +1847,21 @@ function rawHtml(n) {
     return `<tr${sl ? ' class="s"' : ''}><td>${esc(new Date(r.t).toISOString().slice(0, 19).replace('T', ' '))}</td>${cols.map(([, i]) => `<td>${r.v[i] == null ? '' : esc(r.v[i])}</td>`).join('')}</tr>`;
   }).join('');
   return `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>生データ ${esc(fD(n.t0))}</title><style>
-body{margin:0;font:13px/1.4 "Noto Sans JP","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;color:#1a1f36;background:#fff}
-header{position:sticky;top:0;background:#1b2350;color:#fff;padding:8px 14px;z-index:2}header b{font-size:15px}header span{margin-left:12px;color:#c9cdea}
-table{border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:3px 10px;border-bottom:1px solid #e4e5ec;text-align:right;white-space:nowrap}
-th{position:sticky;top:38px;background:#f1f2f6;font-weight:600;z-index:1}td:first-child,th:first-child{text-align:left}tr.s td{background:#f5f3ff}
-</style></head><body><header><b>生データ　${esc(fD(n.t0))}</b><span>${esc(n.name)}　${n.rows.length}行　（薄紫＝BPI判定の入眠〜起床）</span></header>
-<table><thead><tr><th>Time</th>${cols.map(([c]) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></body></html>`;
+body{margin:0;font:13px/1.4 "Noto Sans JP","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;color:#1a1f36;background:#fff;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{flex:none;background:#1b2350;color:#fff;padding:8px 14px;z-index:4}header b{font-size:15px}header span{margin-left:12px;color:#c9cdea}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:3px 5px;border-bottom:1px solid #e4e5ec;text-align:right;white-space:nowrap}#vRaw td:first-child,#vRaw th:first-child{padding-left:8px;padding-right:8px}#vSet td{padding:3px 10px}
+th{position:sticky;top:0;background:#f1f2f6;font-weight:600;z-index:1}td:first-child,th:first-child{text-align:left}tr.s td{background:#f5f3ff}
+#vRaw td:first-child{position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 #e4e5ec}#vRaw tr.s td:first-child{background:#f5f3ff}#vRaw th:first-child{left:0;z-index:2;box-shadow:1px 0 0 #e4e5ec}
+header .sw{display:inline-flex;margin-left:14px;border:1px solid #6d76b8;border-radius:7px;overflow:hidden;vertical-align:middle}
+header .sw button{font:inherit;font-size:13px;padding:3px 14px;border:0;background:transparent;color:#dfe2f7;cursor:pointer}
+header .sw button.on{background:#fff;color:#1b2350;font-weight:700}
+.vs{display:none}.vs.on{display:block;flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:none}#vSet table{margin:12px 14px}#vSet td:nth-child(2){min-width:6em}#vSet td:first-child{color:#3b4060}
+</style></head><body><header><b>生データ　${esc(fD(n.t0))}</b><span class="sw"><button type="button" data-v="vRaw" class="on">生データ</button><button type="button" data-v="vSet">設定値</button></span><span>${esc(n.name)}　<i id="hNote" style="font-style:normal">${n.rows.length}行</i></span></header>
+<div id="vRaw" class="vs on"><table><thead><tr><th>Time</th>${cols.map(([c]) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
+<div id="vSet" class="vs"><table><thead><tr><th>項目</th><th>値</th></tr></thead><tbody>${setList(n).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</tbody></table></div>
+<script>(function(){var fix=function(){};
+var note=document.getElementById('hNote'),n0=note.textContent;
+[].forEach.call(document.querySelectorAll('header .sw button'),function(b){b.addEventListener('click',function(){[].forEach.call(document.querySelectorAll('header .sw button'),function(x){x.classList.toggle('on',x===b)});[].forEach.call(document.querySelectorAll('.vs'),function(v){v.classList.toggle('on',v.id===b.getAttribute('data-v'))});note.textContent=b.getAttribute('data-v')==='vSet'?'':n0})})})();<\/script></body></html>`;
 }
 function showRaw(n) {
   const html = rawHtml(n);
@@ -1984,7 +2041,7 @@ function drawNight(n) {
   const bAI = n.judge === 'ai' && a.model, bOn = bAI ? a.model.onset : r.onset, bOff = bAI ? a.model.wake : r.wake;
   if (bOn != null) add(vline(iso(bOn), 50, 150, '#f0a531', '入眠'));
   if (bOff != null) add(vline(iso(bOff), 50, 150, '#f0a531', '起床'));
-  if (bOn != null && bOff != null) an.push({ x: iso(bOff), y: 140, ax: iso(bOn), ay: 140, axref: 'x', ayref: 'y', xref: 'x', yref: 'y', showarrow: true, arrowhead: 2, arrowside: 'end+start', arrowcolor: '#f0a531', arrowwidth: 2, text: '' });
+  // （入眠〜起床の範囲を示す矢印は 12/16 に削除）
   plot('pBP', [
     { name: '血流', x: g5x, y: g5y, mode: 'lines', line: { color: '#ffc0e0', width: 2 } },
     { name: '体動', x: bx, y: by, mode: 'lines', line: { color: '#9bdcf5', width: 2 }, hoverinfo: 'skip' },
@@ -2047,7 +2104,7 @@ function drawNight(n) {
       { name: 'REM', x, y: lv(2, 3), mode: 'markers', marker: sqA(1), yaxis: 'y2' },
       { name: 'CORE', x, y: lv(1, 2), mode: 'markers', marker: sqA(2), yaxis: 'y2' },
       { name: 'DEEP', x, y: lv(0, 1), mode: 'markers', marker: sqA(3), yaxis: 'y2' },
-    ], { xaxis: { ...xa, title: undefined, automargin: true }, margin: { l: 56, r: 56, t: 22, b: 26 }, legend: { orientation: 'h', y: 1.02, yanchor: 'bottom', x: 1, xanchor: 'right', font: { size: 11 } }, showlegend: false, annotations: [inTitle('Apple')], plot_bgcolor: '#000000', yaxis: { side: 'right', range: [0, 100], dtick: 25, gridcolor: '#333', zeroline: false, title: { text: '脈拍数／呼吸数', standoff: 4 } }, yaxis2: { overlaying: 'y', side: 'left', range: [0, 5], showgrid: false, tickvals: [1, 2, 3, 4], ticktext: ['DEEP', 'CORE', 'REM', '覚醒'] } });
+    ], { xaxis: { ...xa, title: undefined, automargin: true }, margin: { l: 56, r: 56, t: 22, b: 26 }, legend: { orientation: 'h', y: 1.02, yanchor: 'bottom', x: 1, xanchor: 'right', font: { size: 11 } }, showlegend: false, annotations: [inTitle('Apple')], plot_bgcolor: '#000000', yaxis: { side: 'right', range: [0, 100], dtick: 25, gridcolor: '#333', zeroline: false, title: { text: '脈拍数／呼吸数', standoff: 4 }, ...(innerWidth > 600 ? {} : { ticklabelposition: 'inside', tickfont: { size: 9, color: '#bbbbbb' } }) /* スマホでは右の目盛りをグラフの内側に（横幅はそのまま） */ }, yaxis2: { overlaying: 'y', side: 'left', range: [0, 5], showgrid: false, tickvals: [1, 2, 3, 4], ticktext: ['DEEP', 'CORE', 'REM', '覚醒'] } });
   }
   // ステージ時間比較
   const ctz = a.ctzStage, apl = a.apple?.summary?.stageSec;
@@ -2068,10 +2125,10 @@ function summaryView() {
   const todS = (ms, wrap) => { if (ms == null) return null; let s = (((ms % DAY) + DAY) % DAY) / 1000; if (wrap && s < 12 * 3600) s += 86400; return s; };
   const fTod = (s) => (s == null ? '—' : fDur(s % 86400));
   const row = (label, vals, f) => `<tr><th>${label}</th>${tdv(f(avg(vals)))}${vals.map((v) => tdv(f(v))).join('')}</tr>`;
-  const grp = (t) => `<tr class="grp"><td colspan="${S.length + 2}">${t}</td></tr>`;
+  const grp = (t) => `<tr class="grp"><td colspan="${S.length + 2}"><span class="gl">${t}</span></td></tr>`; // 見出しの文字は横スクロールしても左に固定
   const st = (k, b, m) => S.map((s) => (s.a.stats[k][b] ? sv(s.a.stats[k][b][m]) : null));
-  const blocks = (k) => [['all', '全日'], ['day', '日中'], ['sleep', '睡眠時']].map(([b, bl]) => [['avg', '平均値'], ['max', '最大'], ['min', '最小'], ['sd', '標準偏差']].map(([m, ml]) => row(`${bl} ${ml}`, st(k, b, m), (v) => fN(v, 1))).join('')).join('');
-  const tbl = `<div class="panel"><h3>集計表</h3><div class="tablewrap"><table><thead><tr><th></th><th>平均</th>${S.map((s) => `<th>${esc(s.d)}</th>`).join('')}</tr></thead><tbody>
+  const blocks = (k) => [['all', '全日'], ['day', '日中'], ['sleep', '睡眠']].map(([b, bl]) => [['avg', '平均値'], ['max', '最大'], ['min', '最小'], ['sd', 'σ']].map(([m, ml]) => row(`${bl} ${ml}`, st(k, b, m), (v) => fN(v, 1))).join('')).join('');
+  const tbl = `<div class="panel"><h3>集計表</h3><div class="tablewrap hscroll"><table><thead><tr><th></th><th>平均</th>${S.map((s) => `<th>${esc(s.d)}</th>`).join('')}</tr></thead><tbody>
     ${grp('睡眠時間（BPI）')}
     ${row('就寝時刻', S.map((s) => todS(s.a.res.bedtime, 1)), fTod)}${row('入眠時刻', S.map((s) => todS(s.a.res.onset, 1)), fTod)}${row('起床時刻', S.map((s) => todS(s.a.res.wake)), fTod)}${row('睡眠時間', S.map((s) => s.a.res.sleepSec), fDur)}
     ${grp('睡眠時間（Apple）')}
@@ -2082,25 +2139,24 @@ function summaryView() {
     ${row('脈拍降下度', S.map((s) => sv(s.a.stats.F.drop)), (v) => fP(v, 1))}${row('脈拍変動', S.map((s) => sv(s.a.X11)), (v) => fN(v, 2))}
     ${grp('ML判定')}
     ${row('入眠時刻', S.map((s) => todS(s.a.model?.onset, 1)), fTod)}${row('起床時刻', S.map((s) => todS(s.a.model?.wake)), fTod)}${row('睡眠時間', S.map((s) => s.a.model?.sleepSec ?? null), fDur)}
-    ${row('BPI判定との一致率', S.map((s) => s.a.cmp3?.agreeRate ?? null), (v) => fP(v, 1))}
     ${grp('一致率（Apple Watch 比較）')}
-    ${row('Appleデータの信頼性', S.map((s) => appleRel(s.n, s.a)), (v) => (v ? `<span class="rel-${v.g}">${v.mark}</span>` : '—'))}
+    ${row('Apple信頼性', S.map((s) => appleRel(s.n, s.a)), (v) => (v ? `<span class="rel-${v.g}">${v.mark}</span>` : '—'))}
     ${row('総合', S.map((s) => (s.a.cm?.hasApple ? s.a.cm.accValid : null)), (v) => fP(v, 1))}
-    ${row('BPI判定（欠落含む）', S.map((s) => s.a.cmp3?.bpiAcc ?? null), (v) => fP(v, 1))}
+    ${row('BPI判定', S.map((s) => s.a.cmp3?.bpiAcc ?? null), (v) => fP(v, 1))}
     ${row('ML判定', S.map((s) => s.a.cmp3?.modelAcc ?? null), (v) => fP(v, 1))}
     ${row('κ BPI判定', S.map((s) => s.a.cmp3?.bpiKappa ?? null), (v) => fN(v, 2))}
     ${row('κ ML判定', S.map((s) => s.a.cmp3?.modelKappa ?? null), (v) => fN(v, 2))}
     ${STAGES.map(([l], i) => row(l, S.map((s) => (s.a.cm?.hasApple ? s.a.cm.matrix[i][i] : null)), (v) => fP(v, 1))).join('')}
     ${row('データ欠損率', S.map((s) => (s.a.cm?.hasApple && s.a.cm.total ? s.a.cm.missing / s.a.cm.total : null)), (v) => fP(v, 1))}
     </tbody></table></div></div>`;
-  const ch = (id, t) => `<div class="panel"><div class="phead"><h3>${t}</h3><span class="leg" data-leg="${id}"></span></div><div class="plot" id="${id}"></div></div>`;
+  const ch = (id, t) => `<div class="panel"><div class="phead"><h3>${t}</h3><span class="leg" data-leg="${id}"></span></div><div class="plot sumplot" id="${id}"></div></div>`;
   return `<div class="headline"><h2>集計 — ${esc(S[0].d)}〜${esc(S[S.length - 1].d)}（${S.length}夜）</h2></div>
-    <div class="grid2">${ch('sVar', '睡眠時間－変動（血圧／脈拍）')}${ch('sDrop', '睡眠時間－降下度（血圧／脈拍）')}</div>
-    <div class="grid2">${ch('sBP', '睡眠時間－血圧（日中平均／睡眠平均）')}${ch('sHR', '睡眠時間－脈拍（日中平均／睡眠平均）')}</div>
+    <div class="grid2">${ch('sDrop', '睡眠時降下度（血圧/脈拍）')}${ch('sVar', '睡眠時変動指数σ（血圧/脈拍）')}</div>
+    <div class="grid2">${ch('sBP', '血圧（日中平均／睡眠平均）')}${ch('sHR', '脈拍（日中平均／睡眠平均）')}</div>
     ${ch('sCandle', '夜間血圧　変動幅（平均±σ・最大・最小）')}
-    ${ch('sStage', '各ステージ時間の比較（Apple／BPI／ML）')}
-    ${ch('sTime', '就寝－起床時刻の比較（Apple／BPI／ML）')}
-    ${ch('sAcc', '一致率')}${tbl}`;
+    ${ch('sStage', '各ステージ時間の比較（Apple/BPI/ML）')}
+    ${ch('sTime', '就寝－起床時刻の比較（Apple/BPI/ML）')}
+    <div class="grid2">${ch('sAcc', '一致率（BPI判定）')}${ch('sAccML', '一致率（ML判定）')}</div>${tbl}`;
 }
 function drawSummary() {
   const S = summaryRows(), gc = gridC(), x = S.map((s) => s.d), sv = (v) => (BPI.isNum(v) ? v : null);
@@ -2110,7 +2166,10 @@ function drawSummary() {
   const xa = { type: 'category', gridcolor: gc, automargin: true, tickangle: S.length > 8 ? -45 : 0 };
   const ln = (name, y, color) => ({ name, x, y, mode: 'lines+markers', line: { color, width: 2 }, marker: { size: 7 } });
   plot('sVar', [bar, ln('血圧変動', S.map((s) => sv(s.a.W11)), '#e00000'), ln('脈拍変動', S.map((s) => sv(s.a.X11)), '#00a03c')], { xaxis: xa, yaxis: { gridcolor: gc, rangemode: 'tozero' }, yaxis2: y2 });
-  plot('sDrop', [bar, ln('血圧降下度', S.map((s) => sv(s.a.stats.AC.drop)), '#e00000'), ln('脈拍降下度', S.map((s) => sv(s.a.stats.F.drop)), '#00a03c')], { xaxis: xa, yaxis: { gridcolor: gc, tickformat: '.0%' }, yaxis2: y2 });
+  { // 降下度: すべてマイナスなら縦軸の上端を 0 に
+    const dB = S.map((s) => sv(s.a.stats.AC.drop)), dH = S.map((s) => sv(s.a.stats.F.drop)), dv = [...dB, ...dH].filter((v) => v != null);
+    const allNeg = dv.length && dv.every((v) => v <= 0), lo = allNeg ? Math.min(...dv) : 0;
+    plot('sDrop', [bar, ln('血圧降下度', dB, '#e00000'), ln('脈拍降下度', dH, '#00a03c')], { xaxis: xa, yaxis: { gridcolor: gc, tickformat: '.0%', ...(allNeg ? { range: [lo - Math.max(0.02, Math.abs(lo) * 0.12), 0] } : {}) }, yaxis2: y2 }); }
   const blk = (k, b) => S.map((s) => (s.a.stats[k][b] ? sv(s.a.stats[k][b].avg) : null));
   plot('sBP', [bar, ln('日中平均', blk('AC', 'day'), '#ed7d31'), ln('睡眠平均', blk('AC', 'sleep'), '#1b2350')], { xaxis: xa, yaxis: { gridcolor: gc, title: { text: 'mmHg', standoff: 4 } }, yaxis2: y2 });
   plot('sHR', [bar, ln('日中平均', blk('F', 'day'), '#ed7d31'), ln('睡眠平均', blk('F', 'sleep'), '#1b2350')], { xaxis: xa, yaxis: { gridcolor: gc, title: { text: 'bpm', standoff: 4 } }, yaxis2: y2 });
@@ -2120,26 +2179,58 @@ function drawSummary() {
     { xaxis: { type: 'category', rangeslider: { visible: false }, gridcolor: gc, automargin: true, tickangle: S.length > 8 ? -45 : 0 }, yaxis: { gridcolor: gc, title: { text: 'mmHg', standoff: 4 } }, showlegend: false });
   // stage stacked, BPI/Apple grouped (multicategory)
   const mx = [[], []]; S.forEach((s) => { mx[0].push(s.d, s.d); mx[1].push('BPI', 'Apple'); });
-  const mx3 = [[], []]; S.forEach((s) => { mx3[0].push(s.d, s.d, s.d); mx3[1].push('Apple', 'BPI', 'ML'); });
-  plot('sStage', STAGES.map(([l, , hex], i) => ({ name: l, type: 'bar', x: mx3, y: S.flatMap((s) => [s.aps ? s.aps.stageSec[i] / 3600 : null, s.a.ctzStage ? s.a.ctzStage[i] / 3600 : null, s.a.model && s.a.model.stageSec ? s.a.model.stageSec[i] / 3600 : null]), marker: { color: hex }, hovertemplate: `%{x}<br>${l} %{y:.2f} 時間<extra></extra>` })),
-    { barmode: 'stack', xaxis: { type: 'multicategory', automargin: true, tickfont: { size: 10 } }, yaxis: { gridcolor: gc, title: { text: '時間', standoff: 4 }, range: [0, 10] } });
+  // A(Apple)・B(BPI判定)・M(ML判定) を夜ごとに3本並べる。横軸は数値の位置で、目盛りは日付（日付とバーの位置がずれないように）
+  const few = S.length <= 14;
+  // 夜が多いときは、3本をくっつけて並べ、バーとバーの境目に白い縦線（1px）を引いてすき間にする（すき間の幅が画面上でばらつかないように。ステージの境目には線を入れない）
+  const SRC3 = ['Apple', 'BPI判定', 'ML判定'], W3 = few ? 0.26 : 0.27, OFF3 = few ? [-0.28, 0, 0.28] : [-0.27, 0, 0.27];
+  const BL3 = { width: 0 };
+  const sep3 = few ? [] : S.flatMap((s, i) => [-0.135, 0.135].map((o) => ({ type: 'line', xref: 'x', yref: 'paper', x0: i + o, x1: i + o, y0: 0, y1: 1, line: { color: '#ffffff', width: 1 }, layer: 'above' })));
+  const mx3 = S.flatMap((s, i) => OFF3.map((o) => i + o));
+  const cd3 = S.flatMap((s) => SRC3.map((src) => `${s.d} ${src}`));
+  const xa3 = { tickvals: S.map((_, i) => i), ticktext: S.map((s) => s.d), tickangle: S.length > 8 ? -45 : 0, range: [-0.6, S.length - 0.4], showgrid: false, zeroline: false, automargin: true, tickfont: { size: 10 }, ...(few ? { ticklabelstandoff: 14 } : {}) };
+  const abm = few ? S.flatMap((s, i) => ['A', 'B', 'M'].map((l, k) => ({ x: i + OFF3[k], xref: 'x', y: 0, yref: 'paper', yanchor: 'top', yshift: -1, text: l, showarrow: false, font: { size: 9 } }))) : [];
+  plot('sStage', STAGES.map(([l, , hex], i) => ({ name: l, type: 'bar', x: mx3, y: S.flatMap((s) => [s.aps ? s.aps.stageSec[i] / 3600 : null, s.a.ctzStage ? s.a.ctzStage[i] / 3600 : null, s.a.model && s.a.model.stageSec ? s.a.model.stageSec[i] / 3600 : null]), width: W3, customdata: cd3, marker: { color: hex, line: BL3 }, hovertemplate: `%{customdata}<br>${l} %{y:.2f} 時間<extra></extra>` })),
+    { barmode: 'stack', bargap: 0, xaxis: xa3, annotations: abm, shapes: sep3, yaxis: { gridcolor: gc, title: { text: '時間', standoff: 4 }, range: [0, 10] } });
   // bed/onset/wake timeline from 20:00 base
   const base = (s) => nd(s.n) + 20 * HOUR;
   const hrs = (ms, s) => (ms == null ? null : (ms - base(s)) / HOUR);
   const seg = (fn) => S.flatMap((s) => fn(s));
-  const bpiB = (s) => [s.a.res.bedtime, s.a.res.onset, s.a.res.wake], aplB = (s) => [s.aps?.start ?? null, s.aps?.start ?? null, s.aps?.end ?? null];
+  const bpiB = (s) => [s.a.res.bedtime ?? s.a.res.onset, s.a.res.onset, s.a.res.wake], /* 就寝時刻が求まらない夜は入眠時刻から（入眠までの部分なし） */ aplB = (s) => [s.aps?.start ?? null, s.aps?.start ?? null, s.aps?.end ?? null];
   const aiB = (s) => [s.a.model?.onset ?? null, s.a.model?.onset ?? null, s.a.model?.wake ?? null];
   const both = (k) => seg((s) => [aplB(s), bpiB(s), aiB(s)].map((b) => { const v = b.map((m) => hrs(m, s)); if (v.some((q) => q == null)) return null; return k === 0 ? v[0] : k === 1 ? v[1] - v[0] : v[2] - v[1]; }));
   const ticks = []; for (let h = 0; h <= 16; h += 2) ticks.push(h);
   plot('sTime', [
-    { name: '基準(20:00)〜就寝', type: 'bar', x: mx3, y: both(0), marker: { color: 'rgba(0,0,0,0)' }, hoverinfo: 'skip', showlegend: false },
-    { name: '入眠まで', type: 'bar', x: mx3, y: both(1), marker: { color: '#f0a531' } },
-    { name: '睡眠', type: 'bar', x: mx3, y: both(2), marker: { color: '#1b2350' } },
-  ], { barmode: 'stack', xaxis: { type: 'multicategory', automargin: true, tickfont: { size: 10 } }, yaxis: { gridcolor: gc, range: [16, 0], tickvals: ticks, ticktext: ticks.map((h) => `${(20 + h) % 24}:00`) } });
+    { name: '基準(20:00)〜就寝', type: 'bar', x: mx3, width: W3, y: both(0), marker: { color: 'rgba(0,0,0,0)' }, hoverinfo: 'skip', showlegend: false },
+    { name: '入眠まで', type: 'bar', x: mx3, width: W3, customdata: S.flatMap((s) => [`${s.d} Apple`, `${s.d} BPI判定${s.a.res.bedtime == null && s.a.res.onset != null ? '（就寝時刻なし）' : ''}`, `${s.d} ML判定`]), hovertemplate: '%{customdata}<br>入眠まで %{y:.2f} 時間<extra></extra>', y: both(1), marker: { color: '#f0a531', line: BL3 } },
+    { name: '睡眠', type: 'bar', x: mx3, width: W3, customdata: S.flatMap((s) => [`${s.d} Apple`, `${s.d} BPI判定${s.a.res.bedtime == null && s.a.res.onset != null ? '（就寝時刻なし）' : ''}`, `${s.d} ML判定`]), hovertemplate: '%{customdata}<br>睡眠 %{y:.2f} 時間<extra></extra>', y: both(2), marker: { color: '#1b2350', line: BL3 } },
+  ], { barmode: 'stack', bargap: 0, xaxis: xa3, annotations: abm, shapes: sep3, yaxis: { gridcolor: gc, range: [16, 0], tickvals: ticks, ticktext: ticks.map((h) => `${(20 + h) % 24}:00`) } });
   const acc = (fn) => S.map((s) => (s.a.cm?.hasApple ? fn(s.a.cm) : null));
-  plot('sAcc', [ln('総合', acc((c) => c.accValid), getComputedStyle(document.body).color),
-    { name: 'ML判定（総合）', x, y: S.map((s) => (s.a.cm?.hasApple ? s.a.cmp3?.modelAcc ?? null : null)), mode: 'lines+markers', line: { color: '#f0a531', width: 2, dash: 'dash' }, marker: { size: 7, symbol: 'diamond' } }, ...STAGES.map(([l, , hex], i) => ln(l, acc((c) => c.matrix[i][i]), hex))],
-    { xaxis: xa, yaxis: { gridcolor: gc, tickformat: '.0%', range: [0, 1.05] } });
+  // 一致率: BPI判定と ML判定の2つのグラフ。総合は赤の白抜き丸＋太い赤線、ステージは細い線
+  const accLines = (key) => {
+    const cmOf = (s) => (key === 'ml' ? s.a.cmAI : (s.a.cm && s.a.cm.hasApple ? s.a.cm : null));
+    const val = (fn) => S.map((s) => { const c = cmOf(s); return c ? fn(c) : null; });
+    // 総合は最後に描いて最前面に（凡例では先頭）。丸は白の塗りつぶし＋赤の縁
+    return [...STAGES.map(([l, , hex], i) => ({ name: l, x, y: val((c) => (c.rowTotals[i] > 0 ? c.matrix[i][i] : null)), mode: 'lines+markers', line: { color: hex, width: 1.5 }, marker: { size: 6, color: hex } })),
+      // 欠損率: 入眠〜起床のうち、判定できなかった（推定なしの）データの割合
+      { name: '欠損率', x, y: val((c) => (c.total ? c.missing / c.total : null)), mode: 'lines+markers', line: { color: '#000000', width: 1.5, dash: 'dot' }, marker: { size: 4, color: '#000000' } },
+      { name: '総合', x, y: val((c) => (c.valid > 0 ? c.accValid : null)), /* 判定できたデータがない夜は 0% ではなく空欄に */ mode: 'lines+markers', line: { color: '#e00000', width: 3.5 }, marker: { size: innerWidth <= 600 ? 7 : 10, symbol: 'circle', color: '#ffffff', line: { width: innerWidth <= 600 ? 1.8 : 2.5, color: '#e00000' } } }]; /* スマホでは丸を小さく */
+  };
+  // グラフの内側の右端の列に、各系列の平均値（％、小数点以下なし、太字）を系列の色で。高さは平均値そのもの（縦軸に沿った位置）
+  const accExt = Math.max(0.8, S.length * 0.15), accXCol = S.length - 0.5 + accExt * 0.55;
+  const avgAnns = (tr) => tr.map((t) => {
+    const v = t.y.filter((y) => typeof y === 'number' && isFinite(y)); if (!v.length) return null;
+    const m = v.reduce((p, q) => p + q, 0) / v.length, col = (t.marker && t.marker.line && t.marker.color === '#ffffff') ? t.marker.line.color : (t.line && t.line.color) || '#333';
+    return { xref: 'x', x: accXCol, xanchor: 'center', yref: 'y', y: m, text: `<b>${Math.round(m * 100)}%</b>`, showarrow: false, font: { size: 14, color: col }, name: 'avg' };
+  }).filter(Boolean).sort((p, q) => q.y - p.y).map((an, i, arr) => {
+    // 同じ位置の数字どうしが重ならないよう、上から順に最低 7% ずつ間をあける
+    if (i > 0 && arr[i - 1].y - an.y < 0.075) an.y = arr[i - 1].y - 0.075;
+    return an;
+  });
+  // 右側に平均値を書く余白をグラフの内側に作る（横軸を少し右へ延ばす）
+  const accLayout = (tr) => ({ xaxis: { ...xa, range: [-0.5, S.length - 0.5 + accExt] }, yaxis: { gridcolor: gc, tickformat: '.0%', range: [0, 1.05] }, annotations: avgAnns(tr) });
+  const trB = accLines('bpi'), trM = accLines('ml');
+  plot('sAcc', trB, accLayout(trB));
+  plot('sAccML', trM, accLayout(trM));
 }
 
 // ---------- render ----------
