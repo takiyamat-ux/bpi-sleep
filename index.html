@@ -476,6 +476,24 @@ details.set:not([open])>summary .sc,details.set[open]>summary .so{display:none}
   #view .evl .evh{font-size:9.5px}
   #view .evl .evc{padding:0 5px;font-size:9.5px;line-height:13px;border-radius:7px}
   #view .evl .evhint{font-size:9.5px}
+  /* 睡眠リング: 脈拍と血圧を横に並べる */
+  #view .dial .vit{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:6px!important}
+  #view .dial .vit .rrow.r3{grid-column:auto!important;padding:3px 4px 3px 2px;gap:4px}
+  #view .dial .vit .r3 .rgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:2px 4px!important;flex:1;min-width:0}
+  #view .dial .vit .r3 .rg svg{width:100%!important;height:auto!important;max-width:76px}
+  #view .dial .vit .rh{width:14px;font-size:11px}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:761px){
+  #view .dial{grid-template-columns:190px minmax(0,1fr)!important;gap:8px 14px!important;padding-top:8px!important;padding-bottom:6px!important}
+  #view .dial .clk{width:190px!important;height:190px!important}
+  #view .dial .slpb>.rg svg{width:104px!important;height:104px!important}
+  #view .dial .slpb{gap:2px 14px!important}
+  /* 目安の%は隠して、ステージの時間をスコアの横に */
+  #view .dial .pleg{grid-template-columns:auto auto auto auto!important;font-size:14px!important;row-gap:1px!important}
+  #view .dial .pleg em{display:none!important}
+  #view .dial .pleg b{font-size:15px!important;margin-left:12px!important}
+  #view .dial .pleg i{width:11px!important;height:11px!important;margin-right:6px!important}
+  #view .dial .pleg s{margin-left:10px!important}
 }
 </style>
 <main>
@@ -2270,7 +2288,7 @@ function sleepDial(n, a, useApl) {
     const S0 = stOf(a); hr = S0.st && S0.st.F.sleep && BPI.isNum(S0.st.F.sleep.avg) ? S0.st.F.sleep.avg : null;
   }
   if (on == null || off == null || !sec) return '';
-  const H12 = 12 * HOUR, C = 120, R = 103, W = 15, ang = (ms) => ((((ms % H12) + H12) % H12) / H12) * 360; // 12時間計（12 が上）
+  const H12 = 12 * HOUR, C = 120, R = 102, W = 20, ang = (ms) => ((((ms % H12) + H12) % H12) / H12) * 360; // 12時間計（12 が上）
   const pt = (deg, r) => { const t = (deg - 90) * Math.PI / 180; return [C + r * Math.cos(t), C + r * Math.sin(t)]; };
   const arc = (a0, a1, r) => { let d = a1 - a0; if (d < 0) d += 360; const [x0, y0] = pt(a0, r), [x1, y1] = pt(a0 + d, r); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${d > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
   // 文字盤: 12時間計。数字は24時間表記で、睡眠のまん中の時刻の前後6時間に合わせて振る（12時間までの睡眠なら就寝も起床も正しい数字になる。例: 23:40〜6:55 なら 21〜8 時）
@@ -2282,7 +2300,7 @@ function sleepDial(n, a, useApl) {
     const d = q * 15, hr0 = q % 2 === 0, h = q / 2, major = hr0 && h % 3 === 0;
     const [x0, y0] = pt(d, R - W / 2 - 3), [x1, y1] = pt(d, R - W / 2 - (major ? 12 : hr0 ? 8 : 5));
     g += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${hr0 ? '#8a97a3' : '#56636e'}" stroke-width="${major ? 2.2 : hr0 ? 1.4 : 1}"/>`;
-    if (hr0) { const [tx, ty] = pt(d, R - W / 2 - 23); g += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="${major ? '#e8edf2' : '#9aa6b1'}" font-size="${major ? 14 : 11}" font-weight="${major ? 700 : 400}" text-anchor="middle" dominant-baseline="central">${lab24(h)}</text>`; }
+    if (hr0) { const [tx, ty] = pt(d, R - W / 2 - 23); g += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="${major ? '#e8edf2' : '#9aa6b1'}" font-size="${major ? 17 : 13.5}" font-weight="${major ? 700 : 400}" text-anchor="middle" dominant-baseline="central">${lab24(h)}</text>`; }
   }
   // 睡眠の帯: 入眠〜起床をステージの色で塗る（3分を超える記録の空白は塗らない）
   const T = a.times, col = (v) => (v == null ? '#5b6670' : STAGES[3 - v][2]);
