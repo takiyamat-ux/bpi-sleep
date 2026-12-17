@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>BPI 睡眠分析</title>
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="BPI睡眠">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=3">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3">
+<link rel="manifest" href="manifest.webmanifest?v=3">
+<meta name="apple-mobile-web-app-title" content="BPI睡眠DEV">
 <meta name="theme-color" content="#1b2350">
 
 <meta name="claude:search" content="BPI計測データ（CSV）を読み込み、推定血圧・脈拍・体動から就寝・入眠・起床時刻と睡眠ステージを判定する睡眠分析ツール。Appleヘルスケアの睡眠データと比較した一致率や、複数夜の集計グラフも表示する。夜間の睡眠レポートのような画面構成。">
@@ -170,7 +170,7 @@ main{padding:12px 0 60px}
 .hleg i.line{width:12px;height:3px;border-radius:2px}
 .hleg i.open{border-radius:1px;background:transparent;border:1.5px solid var(--c);width:7px;height:7px}}
 
-.tov{position:absolute;left:0;right:0;bottom:0;top:0;z-index:5;touch-action:pan-y;-webkit-user-select:none;user-select:none}.tov .tax{position:absolute;left:0;touch-action:none}
+.tov{position:absolute;left:0;right:0;bottom:0;top:0;z-index:5;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.vtip{position:absolute;z-index:7;pointer-events:none;background:rgba(255,255,255,.96);border:1px solid #c9ccd8;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:4px 8px;font-size:12px;line-height:1.45;color:#1a1f36;white-space:nowrap;transition:opacity .25s}.vtip b{font-size:12.5px}.vtip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:0}.vline{position:absolute;z-index:6;pointer-events:none;width:0;border-left:1px dashed #8a8fa8}.tov .tax{position:absolute;left:0;touch-action:none}
 .memo{display:flex;gap:10px;align-items:flex-start;box-sizing:border-box;width:100%;margin:0 0 12px;padding:8px 12px;border:1px solid #e8d87a;border-radius:10px;background:#fffbd6;color:#3a3518}
 .memo b{flex:none;font-size:14px;line-height:1.5;padding-top:1px}
 .memo textarea{flex:1;min-width:0;border:0;background:transparent;color:inherit;font:14px/1.5 inherit;font-family:inherit;resize:vertical;min-height:calc(2*1.5em);padding:0;margin:0}
@@ -455,7 +455,7 @@ details.set:not([open])>summary .sc,details.set[open]>summary .so{display:none}
       else if (['source', 'sourcename', 'source name', 'ソース', '情報源'].includes(h)) cSrc = i;
     }
     if (cT < 0 || cS < 0 || cE < 0 || cV < 0) throw new Error('CSVのヘッダー（type, startDate, endDate, value）が見つかりませんでした。');
-    const sleep = [], hr = [], resp = [];
+    const sleep = [], hr = [], resp = [], bpS = {}, bpD = {};
     const srcOf = (a) => (cSrc >= 0 ? (a[cSrc] || '').replace(/\u00a0/g, ' ').trim() : '');
     for (let i = 1; i < lines.length; i++) {
       const line = lines[i].replace(/\r$/, ''); if (!line) continue;
@@ -469,6 +469,12 @@ details.set:not([open])>summary .sc,details.set[open]>summary .so{display:none}
         if (raw === '' || !isFinite(Number(raw))) continue;
         const s = parseAppleDate(a[cS]), e = parseAppleDate(a[cE]);
         if (s) hr.push([s, e || s, Number(raw), srcOf(a)]);
+      } else if (/bloodpressure(systolic|diastolic)/i.test(type)) {
+        // 血圧計の測定値（オムロンなど）。収縮期と拡張期は同じ時刻の別の行なので、時刻と記録元で組にする
+        if (raw === '' || !isFinite(Number(raw))) continue;
+        const s = parseAppleDate(a[cS]); if (!s) continue;
+        const k = s + '|' + srcOf(a);
+        (/systolic/i.test(type) ? bpS : bpD)[k] = Number(raw);
       } else if (/respiratoryrate/i.test(type)) {
         if (raw === '' || !isFinite(Number(raw))) continue;
         const s = parseAppleDate(a[cS]), e = parseAppleDate(a[cE]);
@@ -487,7 +493,11 @@ details.set:not([open])>summary .sc,details.set[open]>summary .so{display:none}
       const keep = w.length ? arr.filter((r) => isWatch(r[3] || '')) : arr;
       return keep.map((r) => r.slice(0, 3));
     };
-    return { sleep: pick(sleep, 'sleep'), hr: pick(hr, 'hr'), resp: pick(resp, 'resp'), src };
+    // 血圧計は Apple Watch では測らないので、記録元の選別はしない。[時刻, 収縮期, 拡張期, 記録元]
+    const bp = [...new Set([...Object.keys(bpS), ...Object.keys(bpD)])].map((k) => {
+      const i = k.indexOf('|'); return [Number(k.slice(0, i)), bpS[k] != null ? bpS[k] : null, bpD[k] != null ? bpD[k] : null, k.slice(i + 1)];
+    }).sort((x, y) => x[0] - y[0]);
+    return { sleep: pick(sleep, 'sleep'), hr: pick(hr, 'hr'), resp: pick(resp, 'resp'), bp, src };
   }
   function findMatching(t, recs, tolSec) {
     let minDiff = tolSec + 1, best = null;
@@ -1293,7 +1303,7 @@ async function loadApple(file) {
     });
     const dr = c.src && c.src.sleep ? Object.entries(c.src.sleep.dropped) : [];
     const srcMsg = dr.length ? `（睡眠は ${c.src.sleep.used.join('・')} の記録を使用。${dr.map(([k, v]) => `${k} ${v}件`).join('・')} は除外）` : '';
-    status(`Apple読み込み完了${srcMsg} — 睡眠ステージ ${c.sleep.length}件・脈拍数 ${c.hr.length}件・呼吸数 ${c.resp.length}件` + (nights.length ? `／更新した夜 ${upd}件（ほかの夜は以前のまま）` : '（BPIデータを読み込むと反映されます）'));
+    status(`Apple読み込み完了${srcMsg} — 睡眠ステージ ${c.sleep.length}件・脈拍数 ${c.hr.length}件・呼吸数 ${c.resp.length}件` + (c.bp && c.bp.length ? `・血圧計 ${c.bp.length}件` : '') + (nights.length ? `／更新した夜 ${upd}件（ほかの夜は以前のまま）` : '（BPIデータを読み込むと反映されます）'));
     save(); render();
   } catch (e) { status('エラー: ' + e.message); }
 }
@@ -1470,7 +1480,7 @@ function htmlLegend(plotId, legId, order) {
   };
 }
 // グラフ名の行に置く凡例（押すとその系列の表示・非表示を切り替え）。すべてのグラフ共通
-const LEG_ORDER = { pBP: ['SBP', '脈拍', '体動', '血流', '姿勢', '覚醒', 'CVRR2'], sAcc: ['総合'], sAccML: ['総合'] };
+const LEG_ORDER = { pBP: ['SBP', '収縮期', '拡張期', '脈拍', '体動', '血流', '姿勢', '覚醒', 'CVRR2'], sAcc: ['総合'], sAccML: ['総合'] };
 function legendInto(el, lg, order) {
   if (!el || !lg || !el.data) return;
   const items = [], seen = new Set();
@@ -1499,6 +1509,40 @@ function legendInto(el, lg, order) {
 // 縦スワイプ: ページ全体のスクロール（グラフの中でも）　／　縦ピンチ: 縦軸の拡大・縮小
 // 縦軸（左の目盛り）の上で縦スワイプ: 縦軸を移動　／　2回タップ: 元の表示に戻す
 function useTouchUI() { return ('ontouchstart' in window || navigator.maxTouchPoints > 0) && (innerWidth <= 760 || innerHeight <= 500); }
+// 長押しで出す値の吹き出し（推定血圧のグラフ）。指の位置にいちばん近い測定点の時刻で、表示中の系列の値を並べる
+function showVTip(el, clientX) {
+  const f = el._fullLayout, xa = f && f.xaxis; if (!xa || !xa.range || !el.data) return;
+  const r = el.getBoundingClientRect(), px = clientX - r.left;
+  const r0 = toMs(xa.range[0]), r1 = toMs(xa.range[1]), k = xa._length / (r1 - r0), toPx = (ms) => xa._offset + (ms - r0) * k;
+  const vis = (t) => (t.name === '拡張期' || (t.visible !== false && t.visible !== 'legendonly')) && t.name && t.showlegend !== false && !['覚醒', '体動', '血流', '姿勢', 'CVRR2'].includes(t.name);
+  const near = (t) => { let bi = -1, bd = Infinity; (t.x || []).forEach((x, i) => { if (x == null || t.y[i] == null) return; const d = Math.abs(toPx(toMs(x)) - px); if (d < bd) { bd = d; bi = i; } }); return [bi, bd]; };
+  // 基準の時刻: 表示中の点の中で指にいちばん近い点
+  let ref = null, rd = Infinity;
+  el.data.forEach((t) => { if (!vis(t)) return; const [i, d] = near(t); if (i >= 0 && d < rd) { rd = d; ref = toMs(t.x[i]); } });
+  if (ref == null) return;
+  const fmt = (v) => (Math.abs(v) < 10 && !Number.isInteger(v) ? v.toFixed(1) : String(Math.round(v)));
+  const rows = [];
+  el.data.forEach((t) => {
+    if (!vis(t)) return;
+    let bi = -1, bd = Infinity; (t.x || []).forEach((x, i) => { if (x == null || t.y[i] == null) return; const d = Math.abs(toMs(x) - ref); if (d < bd) { bd = d; bi = i; } });
+    if (bi < 0 || bd > 90000) return; // 90秒以内の点だけ
+    const c = (t.marker && t.marker.line && /^#fff/i.test(String(t.marker.color || '')) && t.marker.line.color) || (t.marker && typeof t.marker.color === 'string' && t.marker.color) || (t.line && t.line.color) || (t.marker && t.marker.line && t.marker.line.color) || '#888';
+    const ring = /^#fff/i.test(String(t.marker && t.marker.color || ''));
+    rows.push(`<div><i style="${ring ? `border:2px solid ${c};width:5px;height:5px` : `background:${c}`}"></i>${esc(String(t.name).replace('（移動平均）', ''))} <b>${fmt(t.y[bi])}</b></div>`);
+  });
+  let tip = el.querySelector(':scope > .vtip'), ln = el.querySelector(':scope > .vline');
+  if (!tip) { tip = document.createElement('div'); tip.className = 'vtip'; el.appendChild(tip); ln = document.createElement('div'); ln.className = 'vline'; el.appendChild(ln); }
+  clearTimeout(el._vtipT); tip.style.opacity = '1'; ln.style.opacity = '1';
+  tip.innerHTML = `<b>${iso(ref).slice(11, 16)}</b>` + rows.join('');
+  const lx = toPx(ref); ln.style.left = lx + 'px'; ln.style.top = f.margin.t + 'px'; ln.style.height = (f.height - f.margin.t - f.margin.b) + 'px';
+  const w = tip.offsetWidth, W = r.width; let left = lx + 14; if (left + w > W - 2) left = lx - w - 14; tip.style.left = Math.max(2, left) + 'px'; tip.style.top = (f.margin.t + 4) + 'px';
+}
+function hideVTip(el, now) {
+  const tip = el.querySelector(':scope > .vtip'), ln = el.querySelector(':scope > .vline'); if (!tip) return;
+  clearTimeout(el._vtipT);
+  if (now) { tip.style.opacity = '0'; ln.style.opacity = '0'; return; }
+  el._vtipT = setTimeout(() => { tip.style.opacity = '0'; ln.style.opacity = '0'; }, 2500); // 指を離してから 2.5 秒で消す
+}
 function attachTouch(el, L) {
   const fl = () => el._fullLayout;
   const isDateX = L.xaxis && L.xaxis.type === 'date';
@@ -1528,6 +1572,8 @@ function bindTouch(el, area, onAxis) {
     if (t.length === 1) {
       g = { n: 1, x: t[0].clientX, y: t[0].clientY, mode: null, moved: false, t0: Date.now() };
       if (onAxis && !yFixed()) { g.mode = 'pany'; g.yr = yr(); g.len = fy()._length; e.preventDefault(); }
+      // 推定血圧のグラフ: 長押し（0.5秒動かさない）で、その位置の値を表示。押したまま横に動かすと追従
+      if (el.id === 'pBP' && !onAxis) { const gg = g; hideVTip(el, true); gg.lp = setTimeout(() => { if (g === gg && !gg.moved) { gg.long = true; gg.mode = 'tip'; showVTip(el, gg.x); } }, 500); }
     } else if (t.length === 2) {
       e.preventDefault();
       const r = el.getBoundingClientRect(), f = el._fullLayout;
@@ -1540,7 +1586,8 @@ function bindTouch(el, area, onAxis) {
     if (!g) return; const t = e.touches;
     if (g.n === 1 && t.length === 1) {
       const dx = t[0].clientX - g.x, dy = t[0].clientY - g.y;
-      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) g.moved = true;
+      if (g.long) { e.preventDefault(); showVTip(el, t[0].clientX); return; }
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) { g.moved = true; clearTimeout(g.lp); }
       if (!g.mode && g.moved) {
         if (Math.abs(dx) > Math.abs(dy) && dateX()) { g.mode = 'panx'; g.xr = xr(); g.len = fx()._length; } else g.mode = 'scroll';
       }
@@ -1572,6 +1619,8 @@ function bindTouch(el, area, onAxis) {
     }
   }, { passive: false });
   area.addEventListener('touchend', (e) => {
+    if (g) clearTimeout(g.lp);
+    if (g && g.long) { e.preventDefault(); hideVTip(el); if (e.touches.length === 0) g = null; return; }
     if (g && g.n === 1 && !g.moved && Date.now() - g.t0 < 300) {
       const now = Date.now();
       if (now - lastTap < 350) { lastTap = 0; e.preventDefault(); toggleView(el); return; } // 2回タップで 睡眠期間 ⇔ 全体
@@ -1757,7 +1806,7 @@ function renderEvList(n) {
   const box = $('#evList'); if (!box) return;
   const ev = (n.events || []).slice().sort((p, q) => p.t - q.t);
   box.innerHTML = `<span class="evh">ラベル</span>` + (ev.length ? ev.map((e) => `<button class="evc" data-evt="${e.t}" title="クリックで編集">${fT(e.t)} ${esc(e.text)}</button>`).join('') : '')
-    + `<span class="evhint">${ev.length ? '' : (useTouchUI() ? '測定点のタップで、トイレなどのラベルを付けられます' : 'グラフの測定点をクリックすると、トイレ・目覚めなどのラベルを付けられます')}</span>`;
+    + `<span class="evhint">${ev.length ? '' : (useTouchUI() ? '測定点のタップでラベル付け、長押しで値を表示' : 'グラフの測定点をクリックすると、トイレ・目覚めなどのラベルを付けられます')}</span>`;
 }
 // 時刻に最も近い測定点
 function nearestT(ms) { if (!evTimes || !evTimes.length) return null; let b = evTimes[0]; for (const t of evTimes) if (Math.abs(t - ms) < Math.abs(b - ms)) b = t; return b; }
@@ -1813,6 +1862,20 @@ function toggleView(el) {
   render(); // 縦軸も含めて元の表示に戻す
   if (open && $('details.set')) $('details.set').open = true;
 }
+// 血圧計（Apple ヘルスケア）の測定値をどの夜のタブに出すか: その夜の日付の 12時〜翌日 12時（BPI データがその外まであれば広げる）。
+// 次の夜のタブがあれば、その夜の範囲の始まりまで。BPI データのない日（タブのない日）の測定は出さない
+function nightWin(n) {
+  const D = nightDay(n.t0), t1 = n.rows[n.rows.length - 1].t;
+  return [Math.min(D + 12 * HOUR, n.rows[0].t), Math.max(D + DAY + 12 * HOUR, t1)];
+}
+function bpFor(n) {
+  const bp = appleData && Array.isArray(appleData.bp) ? appleData.bp : [];
+  if (!bp.length || !n.rows || !n.rows.length) return [];
+  let [w0, w1] = nightWin(n);
+  const nx = nights.filter((m) => m !== n && m.rows && m.rows.length && nightDay(m.t0) > nightDay(n.t0)).sort((x, y) => x.t0 - y.t0)[0];
+  if (nx) w1 = Math.min(w1, nightWin(nx)[0]);
+  return bp.filter((b) => b[0] >= w0 && b[0] < w1);
+}
 function xRange(n, a) {
   // 睡眠: 入眠の1時間前〜起床の1時間後（BPI判定。判定できない夜はML判定の入眠・起床）
   if (n.range !== 'all') {
@@ -1821,7 +1884,9 @@ function xRange(n, a) {
     if (!ok(on) || !ok(off) || off <= on) { on = a.model && a.model.onset; off = a.model && a.model.wake; }
     if (ok(on) && ok(off) && off > on) return [iso(on - 1 * HOUR), iso(off + 1 * HOUR)];
   }
-  return [iso(a.times[0]), iso(a.times[a.times.length - 1])];
+  // 全体: BPI データの範囲。血圧計の測定がその外にあれば、そこまで広げる
+  const bt = bpFor(n).map((b) => b[0]);
+  return [iso(Math.min(a.times[0], ...bt)), iso(Math.max(a.times[a.times.length - 1], ...bt))];
 }
 
 // ---------- 生データ（読み込んだCSVの測定データ）を別ウィンドウで表示 ----------
@@ -2044,6 +2109,12 @@ function drawNight(n) {
   if (bOn != null) add(vline(iso(bOn), 50, 150, '#f0a531', '入眠'));
   if (bOff != null) add(vline(iso(bOff), 50, 150, '#f0a531', '起床'));
   // （入眠〜起床の範囲を示す矢印は 12/16 に削除）
+  // Apple ヘルスケアの血圧計の測定値（この夜の日付の12時〜翌日12時。BPI データのない時間も含む）: 収縮期＝黒縁の白丸、拡張期＝青縁の白丸
+  const bpRec = bpFor(n);
+  const bpTr = (k, name, lc) => { const pts = bpRec.filter((b) => b[k] != null); return pts.length ? [{ name, x: pts.map((b) => iso(b[0])), y: pts.map((b) => b[k]), customdata: pts.map((b) => b[3] || ''),
+    mode: 'markers', marker: { symbol: 'circle', color: '#ffffff', size: 9, line: { color: lc, width: 2 } }, hovertemplate: `血圧計 ${name} %{y:.0f} mmHg<br>%{x|%H:%M}　%{customdata}<extra></extra>` }] : []; };
+  const bpMeter = [...bpTr(1, '収縮期', '#000000'), ...bpTr(2, '拡張期', '#1f5fd0').map((t) => ({ ...t, visible: 'legendonly' }))]; // 拡張期は最初は非表示（凡例で表示）
+  const bpYMax = Math.max(165, ...bpRec.map((b) => (b[1] || 0) + 10));
   plot('pBP', [
     { name: '血流', x: g5x, y: g5y, mode: 'lines', line: { color: '#ffc0e0', width: 2 } },
     { name: '体動', x: bx, y: by, mode: 'lines', line: { color: '#9bdcf5', width: 2 }, hoverinfo: 'skip' },
@@ -2053,7 +2124,8 @@ function drawNight(n) {
     { name: '姿勢', x, y: T.map((v) => (v != null && v >= 0 ? v : null)), mode: 'markers', marker: { symbol: 'line-ew', size: 8, line: { width: 2, color: '#000000' } } },
     { name: '覚醒', x, y: Z, mode: 'markers', marker: { symbol: 'square-open', color: '#006400', size: 6, line: { width: 1.5 } } },
     { name: 'CVRR2', x: x, y: BA, mode: 'lines', line: { color: '#ffa040', width: 1 } },
-  ], { xaxis: xa, yaxis: { range: [0, 165], dtick: 20, gridcolor: gc, title: { text: '血圧／脈拍', standoff: 4 } }, shapes: [...sh, ...evShapes(n, 'bp')], annotations: [...an, ...evAnns(n, 'bp')],
+    ...bpMeter,
+  ], { xaxis: xa, yaxis: { range: [0, bpYMax], dtick: 20, gridcolor: gc, title: { text: '血圧／脈拍', standoff: 4 } }, shapes: [...sh, ...evShapes(n, 'bp')], annotations: [...an, ...evAnns(n, 'bp')],
     // スマホ: 凡例を1行に（項目名を短く、記号の幅を詰める）
     showlegend: false, margin: { l: 56, r: 56, t: 6, b: 44 } });
   { const el = $('#pBP'); if (el) { el._baseShapes = sh; el._baseAnns = an; } }
