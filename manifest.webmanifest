@@ -1,6 +1,6 @@
 {
- "name": "BPI 睡眠分析 DEV",
- "short_name": "BPI睡眠DEV",
+ "name": "BPI 睡眠分析",
+ "short_name": "BPI睡眠",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
