@@ -1846,7 +1846,7 @@ function rawHtml(n) {
     const sl = on != null && off != null && r.t >= on && r.t <= off;
     return `<tr${sl ? ' class="s"' : ''}><td>${esc(new Date(r.t).toISOString().slice(0, 19).replace('T', ' '))}</td>${cols.map(([, i]) => `<td>${r.v[i] == null ? '' : esc(r.v[i])}</td>`).join('')}</tr>`;
   }).join('');
-  return `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>生データ ${esc(fD(n.t0))}</title><style>
+  return `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>生データ ${esc(fD(n.t0))}</title><style>
 body{margin:0;font:13px/1.4 "Noto Sans JP","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;color:#1a1f36;background:#fff;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 header{flex:none;background:#1b2350;color:#fff;padding:8px 14px;z-index:4}header b{font-size:15px}header span{margin-left:12px;color:#c9cdea}
 table{border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:3px 5px;border-bottom:1px solid #e4e5ec;text-align:right;white-space:nowrap}#vRaw td:first-child,#vRaw th:first-child{padding-left:8px;padding-right:8px}#vSet td{padding:3px 10px}
@@ -1866,7 +1866,9 @@ var note=document.getElementById('hNote'),n0=note.textContent;
 function showRaw(n) {
   const html = rawHtml(n);
   let w = null;
-  try { w = window.open('', '_blank', 'width=1100,height=800'); } catch (e) { w = null; }
+  // スマホ・タブレットは別ウィンドウにしない（ホーム画面のアプリから開くと全画面になり、戻れなくなるため）
+  const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  if (!touch) { try { w = window.open('', '_blank', 'width=1100,height=800'); } catch (e) { w = null; } }
   if (w && w.document) { try { w.document.open(); w.document.write(html); w.document.close(); return; } catch (e) { try { w.close(); } catch (e2) {} } }
   // 別ウィンドウを開けない環境では、画面の上に重ねて表示
   const ov = document.createElement('div'); ov.className = 'rawov';
