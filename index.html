@@ -457,6 +457,16 @@ details.set:not([open])>summary .sc,details.set[open]>summary .so{display:none}
 @media (max-width:355px){#view .dial .slpb>.rg svg{width:56px!important;height:56px!important}#view .dial .stime b{font-size:21px}}
 /* スマホ: スコアのリングは脈拍のリングより枠が小さいので、中の文字を約1.15倍にして画面上の大きさをそろえる */
 @media (max-width:760px){#view .dial .slpb>.rg svg text:nth-of-type(1){font-size:24px;transform:translateY(-3px)}#view .dial .slpb>.rg svg text:nth-of-type(2){font-size:16px;transform:translateY(3px)}}
+/* スマホの横置き（画面の高さが低いとき）: 推定血圧と睡眠ステージが1画面に収まるよう、画面の高さに合わせて2つのグラフの高さを決める。上の日付・入眠の行は固定しない */
+@media (orientation:landscape) and (max-height:500px){
+  header.top{position:static!important}
+  #view .stick{position:static;box-shadow:none}
+  #view .panel:has(#pBP),#view .panel.stgp{padding:6px 10px!important;margin-bottom:6px!important}
+  #view .panel:has(#pBP) .phead,#view .panel.stgp .phead{margin-bottom:0!important}
+  #view #pBP{height:calc((100vh - 118px) * .64)!important;height:calc((100dvh - 118px) * .64)!important;min-height:120px}
+  #view #pApl{height:calc((100vh - 118px) * .36)!important;height:calc((100dvh - 118px) * .36)!important;min-height:70px}
+  #view .evl{margin:0!important;font-size:11px}
+}
 </style>
 <main>
   <div class="wrap" id="view">
