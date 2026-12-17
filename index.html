@@ -437,7 +437,11 @@ details.set:not([open])>summary .sc,details.set[open]>summary .so{display:none}
 /* バランス（レーダー） */
 #view .radarw{background:#0b1620;border-radius:14px;padding:6px;display:flex;justify-content:center}
 #view .radarw svg{width:100%;max-width:520px;height:auto;display:block}
+#view .radarw .rd-m{display:none}
+@media (max-width:760px){#view .radarw .rd-pc{display:none}#view .radarw .rd-m{display:block}}
 #view .radarp .rnote2{font-size:11px;color:var(--mute)}
+#view .radarp .rwarn{margin:6px 2px 0;padding:6px 10px;border-radius:8px;background:#fff4e0;color:#8a4b00;font-size:12px;line-height:1.5;border-left:4px solid #f0a020}
+@media (max-width:760px){#view .radarp .rwarn{font-size:11px;padding:5px 8px}}
 @media (max-width:760px){#view .radarp .rnote2{font-size:10px}#view .radarw{padding:2px}}
 /* 睡眠診断 */
 #view .diagp p,#view .diagp li{font-size:14px;line-height:1.7}
@@ -2222,7 +2226,7 @@ function diagView(n) {
   if (tips.length) lines.push(`<div class="dg-bad"><span>気になる点</span><ul>${tips.join('')}</ul></div>`);
   else lines.push('<p class="dg-good"><span>気になる点</span>目安から外れている項目はありませんでした。</p>');
   const ms = window.__miss;
-  if (ms && ms.n != null && ms.n > 0.1) lines.push(`<p class="dg-warn">脈拍が取れていない時間が ${esc(ms.v)} ありました。ベルトの締め具合やセンサーの位置を確かめてください。データが欠けた夜は、ステージや各項目の評価がずれることがあります。</p>`);
+  if (ms && ms.n != null && Math.round(ms.n * 100) >= 15) lines.push(`<p class="dg-warn">脈拍が取れていない時間が ${esc(ms.v)} ありました。ベルトの締め具合やセンサーの位置を確かめてください。データが欠けた夜は、ステージや各項目の評価がずれることがあります。</p>`);
   const ai = aiDiag.get(n.id + '|' + d.src);
   return `<div class="panel diagp"><div class="phead"><h3>睡眠診断</h3><button class="mini aiask" data-aiask="1" hidden>AI（Claude）に詳しく聞く</button></div>${lines.join('')}
     <div class="dg-ai"${ai ? '' : ' hidden'}><span>Claude のコメント</span><div class="dg-ait">${ai ? esc(ai) : ''}</div></div>
@@ -2256,7 +2260,10 @@ async function setupAI(n) {
 // バランスのレーダー（睡眠のまとめで計算した各項目の評価を使う。外側ほど良い）
 function radarView() {
   const it = window.__radar; if (!it || !it.length) return '';
-  const C = 170, CY = 158, R = 112, N = it.length, ang = (k) => -Math.PI / 2 + k * 2 * Math.PI / N, P = (k, r) => [C + r * Math.cos(ang(k)), CY + r * Math.sin(ang(k))];
+  // PC 用とスマホ用の2枚を作り、CSS で出し分ける（スマホは項目の文字を大きく、そのぶんレーダーを少し小さく）
+  const ms = window.__miss;
+  const svg = (mob) => {
+  const C = 170, CY = 158, R = 112, LF = mob ? 14.5 : 12.5, VF = mob ? 15 : 13, LG = 26, N = it.length, ang = (k) => -Math.PI / 2 + k * 2 * Math.PI / N, P = (k, r) => [C + r * Math.cos(ang(k)), CY + r * Math.sin(ang(k))];
   let g = '';
   [0.25, 0.5, 0.75, 1].forEach((q) => { g += `<polygon points="${it.map((_, k) => P(k, R * q).map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="${q === 1 ? 'rgba(255,255,255,.03)' : 'none'}" stroke="${q === 1 ? '#3a4752' : '#2a3640'}" stroke-width="1"/>`; });
   it.forEach((_, k) => { const [x, y] = P(k, R); g += `<line x1="${C}" y1="${CY}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#2a3640" stroke-width="1"/>`; });
@@ -2269,12 +2276,15 @@ function radarView() {
   // バランススコアはレーダーの中央に（形の上、各項目の点の下に重ねる）
   const bl = window.__balance;
   if (bl && bl.v != null) g += `<circle cx="${C}" cy="${CY}" r="31" fill="#0b1620" fill-opacity=".92" stroke="${bl.c}" stroke-width="2"/><text x="${C}" y="${CY - 3}" text-anchor="middle" dominant-baseline="central" font-size="25" font-weight="800" fill="${bl.c}">${bl.v}</text><text x="${C}" y="${CY + 17}" text-anchor="middle" font-size="9" font-weight="700" fill="#aab4be">バランス</text>`;
+  // データ欠損が多い夜は、スコアのすぐ下に短い注意（参考値）
+  if (bl && bl.v != null && ms && ms.n != null && Math.round(ms.n * 100) >= 15) g += `<rect x="${C - 40}" y="${CY + 35}" width="80" height="21" rx="10.5" fill="#3a2a08" fill-opacity=".95" stroke="#f0a020" stroke-width="1.2"/><text x="${C}" y="${CY + 46}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#ffc04d">⚠ 欠損多</text>`;
   it.forEach((x, k) => { const [px, py] = P(k, R * rr[k]); g += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="${x.c}" stroke="#0b1620" stroke-width="1.5"/>`; });
-  it.forEach((x, k) => { const [lx, ly] = P(k, R + 26), a = Math.cos(ang(k)), anc = a > 0.3 ? 'start' : a < -0.3 ? 'end' : 'middle';
-    g += `<text x="${lx.toFixed(1)}" y="${(ly - 5).toFixed(1)}" text-anchor="${anc}" font-size="12.5" font-weight="700" fill="#cfd6dc">${x.l}</text><text x="${lx.toFixed(1)}" y="${(ly + 11).toFixed(1)}" text-anchor="${anc}" font-size="13" font-weight="800" fill="${x.c}">${x.v}</text>`; });
-  const ms = window.__miss;
-  if (ms) g += `<text x="-26" y="18" font-size="11.5" font-weight="700" fill="#aab4be">データ欠損</text><text x="-26" y="38" font-size="18" font-weight="800" fill="${ms.c}">${ms.v}</text>`;
-  return `<div class="panel radarp"><div class="phead"><h3>バランス</h3><span class="rnote2">外側ほど良い。点線の内側は目安から外れている項目</span></div><div class="radarw"><svg viewBox="-34 0 408 318" role="img" aria-label="各項目のバランス">${g}</svg></div></div>`;
+  it.forEach((x, k) => { const [lx, ly] = P(k, R + LG), a = Math.cos(ang(k)), th = mob ? 0.15 : 0.3, anc = a > th ? 'start' : a < -th ? 'end' : 'middle';
+    g += `<text x="${lx.toFixed(1)}" y="${(ly - 5).toFixed(1)}" text-anchor="${anc}" font-size="${LF}" font-weight="700" fill="#cfd6dc">${x.l}</text><text x="${lx.toFixed(1)}" y="${(ly + (mob ? 12 : 11)).toFixed(1)}" text-anchor="${anc}" font-size="${VF}" font-weight="800" fill="${x.c}">${x.v}</text>`; });
+  if (ms) g += `<text x="${mob ? -38 : -26}" y="18" font-size="${mob ? 13 : 11.5}" font-weight="700" fill="#aab4be">データ欠損</text><text x="${mob ? -38 : -26}" y="38" font-size="${mob ? 20 : 18}" font-weight="800" fill="${ms.c}">${ms.v}</text>`;
+  return mob ? `<svg class="rd-m" viewBox="-42 0 424 318" role="img" aria-label="各項目のバランス">${g}</svg>` : `<svg class="rd-pc" viewBox="-34 0 408 318" role="img" aria-label="各項目のバランス">${g}</svg>`;
+  };
+  return `<div class="panel radarp"><div class="phead"><h3>バランス</h3><span class="rnote2">外側ほど良い。点線の内側は目安から外れている項目</span></div><div class="radarw">${svg(false)}${svg(true)}</div>${ms && ms.n != null && Math.round(ms.n * 100) >= 15 ? `<p class="rwarn">⚠ データ欠損が ${esc(ms.v)} と多いため、バランススコアは参考値です。脈拍が取れていない時間の値は反映されていません。</p>` : ''}</div>`;
 }
 function sleepDial(n, a, useApl) {
   const md = a.model, ap = a.apple, aps = ap && ap.summary;
