@@ -457,7 +457,21 @@ details.set:not([open])>summary .sc,details.set[open]>summary .so{display:none}
   #view .radarp{padding-left:2px!important;padding-right:2px!important}#view .radarp .phead{padding:0 8px}#view .radarp .rwarn{margin:6px 6px 0}
   #view .radarw{align-items:center}#view .radarw .rd-m{max-width:322px;margin:0 auto} /* レーダーは前の大きさのまま（睡眠のまとめと1画面に収める） */}
 /* 睡眠診断 */
+/* 睡眠診断の下のボタン（横に3つ）。開いている間は赤い「閉じる」 */
+#view .morebar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+#view .morebar .mbtn{min-height:38px;font-weight:700;padding:0 6px;white-space:nowrap}
+#view .morebar .mbtn.on{background:#d93a3a;border-color:#d93a3a;color:#fff}
+#view .moresec[hidden]{display:none}
+/* 各統計データ: 1画面に収まるよう縦に詰める */
+#view .stp{padding-top:8px;padding-bottom:6px}#view .stp h3{margin:0 0 4px}
+#view .stp th,#view .stp td{padding-top:3px;padding-bottom:3px;line-height:1.25}
+#view .stp .note{margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:760px){#view .stp th,#view .stp td{padding:2px 4px}#view .stp th:first-child{padding-left:2px}#view .stp td:last-child{padding-right:2px}#view .stp{padding-left:8px!important;padding-right:8px!important}#view .stp .tablewrap{overflow-x:hidden!important}#view .stp .note{font-size:10.5px}} /* 横も詰めて横スクロールなしに */
+@media (orientation:landscape) and (max-height:500px){#view .stp{padding-top:6px;padding-bottom:4px}#view .stp h3{font-size:14px;margin-bottom:2px}#view .stp table{font-size:12px}#view .stp th,#view .stp td{padding-top:1px;padding-bottom:1px;line-height:1.2}#view .stp .note{font-size:10.5px;margin-top:2px}}
+@media (max-width:760px){#view .morebar{gap:6px;margin-bottom:10px}#view .morebar .mbtn{font-size:12.5px;min-height:36px;padding:0 4px}}
 #view .diagp p,#view .diagp li{font-size:14px;line-height:1.7}
+#view .diagp p.dg-note{font-size:11px;line-height:1.35;margin:6px 0 0;color:var(--mute)} /* 注意書きは小さく行を詰めて */
+@media (max-width:760px){#view .diagp p.dg-note{font-size:10px;line-height:1.3;margin-top:4px}}
 #view .diagp .dg-sum{margin:2px 0 8px}
 #view .diagp .dg-good>span,#view .diagp .dg-bad>span,#view .diagp .dg-ai>span{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;margin-right:8px}
 #view .diagp .dg-good>span{background:rgba(47,191,74,.15);color:#1f8f3a}
@@ -2363,7 +2377,7 @@ function diagView(n) {
   const ai = aiDiag.get(n.id + '|' + d.src);
   return `<div class="panel diagp"><div class="phead"><h3>睡眠診断</h3><button class="mini aiask" data-aiask="1" hidden>AI（Claude）に詳しく聞く</button></div>${lines.join('')}
     <div class="dg-ai"${ai ? '' : ' hidden'}><span>Claude のコメント</span><div class="dg-ait">${ai ? esc(ai) : ''}</div></div>
-    <p class="note">目安にもとづく自動のコメントで、医学的な診断ではありません。体調に不安があるときは医師に相談してください。</p></div>`;
+    <p class="note dg-note">目安にもとづく自動のコメントで、医学的な診断ではありません。体調に不安があるときは医師に相談してください。</p></div>`;
 }
 // claude.ai で開いたときだけ「AI に詳しく聞く」を出す（GitHub 版などでは何も出ない）
 let sampleFn;
@@ -2813,15 +2827,34 @@ function nightView(n) {
   const blk = [['all', '全日'], ['day', '日中'], ['sleep', '睡眠時']], mm = [['avg', '平均'], ['max', '最大'], ['min', '最小'], ['sd', 'SD']];
   const nv = (x) => (BPI.isNum(x) ? x : NaN);
   const cell = (k, b, m) => `<td class="num">${st && st[k][b] ? fN(nv(st[k][b][m]), 1) : '—'}</td>`;
-  const statT = `<div class="panel"><h3>推定血圧・BPI・脈拍の統計</h3><div class="tablewrap"><table><thead>
+  const statT = `<div class="panel stp"><h3>推定血圧・BPI・脈拍の統計</h3><div class="tablewrap"><table><thead>
     <tr><th></th><th></th>${lab.map((l) => `<th>${l[1]}</th>`).join('')}</tr></thead><tbody>
     ${blk.map(([b, bl]) => mm.map(([m, ml], i) => `<tr${i === 0 ? ' class="first"' : ''}><th>${i === 0 ? bl : ''}</th><th>${ml}</th>${lab.map(([k]) => cell(k, b, m)).join('')}</tr>`).join('')).join('')}
     <tr><th>診断</th><th>降下度</th>${lab.map(([k]) => `<td class="num">${st ? fP(nv(st[k].drop), 1) : '—'}</td>`).join('')}</tr>
     <tr><th></th><th>変動指数</th><td class="num">${st ? fN(nv(S0.W), 2) : '—'}</td><td></td><td class="num">${st ? fN(nv(S0.X), 2) : '—'}</td></tr>
-    </tbody></table></div><p class="note">日中＝入眠前と起床後、睡眠時＝BPI判定の入眠〜起床。0 のデータは除外。変動指数は睡眠時間内の二乗平均平方根。</p></div>`;
+    </tbody></table></div><p class="note">日中＝入眠前と起床後、睡眠時＝BPI判定の入眠〜起床</p></div>`;
   const ampP = `<div class="panel"><div class="phead"><h3>波高値グラフ</h3><span class="leg" data-leg="pAmp"></span></div><div class="plot" id="pAmp"></div></div>`;
-  return `<div class="stick">${head.replace('__RNG__', `<span class="seg">${rng('all', '全体')}${rng('sleep', '睡眠')}</span>`)}${ctrl.replace('</div><div class="ctrl">', `</div><div class="mOnly mStg">${stgBtn}</div><div class="ctrl">`)}</div>` + warn + charts + radarView() + diagView(n) + `<div class="grid2 sbs">${stageT}${stageC}</div>` + statT + ampP;
+  return `<div class="stick">${head.replace('__RNG__', `<span class="seg">${rng('all', '全体')}${rng('sleep', '睡眠')}</span>`)}${ctrl.replace('</div><div class="ctrl">', `</div><div class="mOnly mStg">${stgBtn}</div><div class="ctrl">`)}</div>` + warn + charts + radarView() + diagView(n) + moreView(n, `<div class="grid2 sbs">${stageT}${stageC}</div>`, statT, ampP);
 }
+// 睡眠診断より下は、ボタンを押したときだけ表示（睡眠判定比較・各統計データ・波高値）。開いている間はボタンが「閉じる」
+// 開いている欄は同じ夜のうちは覚えておく（BPI判定⇔Apple などの描き直しでも保つ）。日付のタブを変えると全部閉じた状態から
+let MORE_OPEN = new Set(), MORE_NID = null;
+const MORE = [['cmp', '睡眠判定比較'], ['st', '各統計データ'], ['amp', '波高値']];
+function moreView(n, cmp, st, amp) {
+  if (n.id !== MORE_NID) { MORE_OPEN = new Set(); MORE_NID = n.id; }
+  const body = { cmp, st, amp };
+  return `<div class="morebar">${MORE.map(([k, l]) => `<button class="mini mbtn${MORE_OPEN.has(k) ? ' on' : ''}" data-more="${k}" data-l="${l}" aria-expanded="${MORE_OPEN.has(k)}">${MORE_OPEN.has(k) ? '閉じる' : l}</button>`).join('')}</div>`
+    + MORE.map(([k]) => `<div class="moresec" data-sec="${k}"${MORE_OPEN.has(k) ? '' : ' hidden'}>${body[k]}</div>`).join('');
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('#view .mbtn'); if (!b) return;
+  const k = b.dataset.more, sec = document.querySelector(`#view .moresec[data-sec="${k}"]`); if (!sec) return;
+  const open = !MORE_OPEN.has(k); MORE_OPEN = open ? new Set([k]) : new Set(); // 開けるのは1つだけ（ほかは自動で閉じる）
+  document.querySelectorAll('#view .mbtn').forEach((x) => { const on = MORE_OPEN.has(x.dataset.more); x.classList.toggle('on', on); x.setAttribute('aria-expanded', String(on)); x.textContent = on ? '閉じる' : x.dataset.l; });
+  document.querySelectorAll('#view .moresec').forEach((x) => { x.hidden = !MORE_OPEN.has(x.dataset.sec); });
+  // 隠れている間に描いたグラフは幅が合わないので、開いたときに合わせ直す
+  if (open) { sec.querySelectorAll('.js-plotly-plot').forEach((el) => { try { window.Plotly && Plotly.Plots && Plotly.Plots.resize(el); } catch (er) { /* 何もしない */ } }); sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+});
 
 // 睡眠ステージをヒプノグラム風に: 各ステージを太い横帯、ステージの切り替わりは細い縦線でつなぐ
 // t: 時刻（ミリ秒）の配列, lev: 各時刻の段（1=DEEP 2=CORE 3=REM 4=覚醒, null=なし）, yaxis: 'y' か 'y2', perLv: 1段あたりの高さ（px）
