@@ -2626,7 +2626,7 @@ function vitCalc(n, useApl) {
 // 折れ線（複数系列、左軸。axis:'r' の系列は右軸）。series: [{ name, vals, color, dash, axis, fmt }]
 function trendSVG(past, curIdx, series, opt = {}) {
   const W = 340, H = Math.round((matchMedia('(min-width:1000px)').matches ? 152 : matchMedia('(orientation:landscape) and (max-height:500px)').matches ? 150 : 127) * (opt.hMul || 1)), X0 = 28, // 画面に合わせて縦の高さ
-    X1 = W - (opt.right ? 30 : 10), Y0 = 5, Y1 = H - 13, nP = past.length;
+    X1 = W - 10, Y0 = 5, /* 右軸の目盛りも左に置くので、横幅は上のグラフと同じ */ Y1 = H - 13, nP = past.length;
   const xs = (i) => (nP > 1 ? X0 + 4 + (i * (X1 - X0 - 8)) / (nP - 1) : (X0 + X1) / 2);
   const rng = (ss) => { const v = ss.flatMap((x) => x.vals).filter((x) => x != null); if (!v.length) return [0, 1]; let lo = Math.min(...v), hi = Math.max(...v); const pad = (hi - lo) * 0.06 || Math.abs(hi) * 0.05 || 1; return [lo - pad, hi + pad]; };
   const L = series.filter((x) => x.axis !== 'r'), Rr = series.filter((x) => x.axis === 'r');
@@ -2634,10 +2634,12 @@ function trendSVG(past, curIdx, series, opt = {}) {
   // split: 左軸の系列は上の約45%、右軸の系列は下の約45%に収めて重ならないようにする（目盛りはデータの範囲だけ）
   const SP = opt.split ? 2.2 : 1, la2 = lb - (lb - la) * SP, rb2 = ra + (rb - ra) * SP;
   const yL = (v) => Y0 + (Y1 - Y0) * (1 - (v - la2) / (lb - la2 || 1)), yR = (v) => Y0 + (Y1 - Y0) * (1 - (v - ra) / (rb2 - ra || 1));
-  const tick = (a, b, n) => { const st = [0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 25, 50]; const raw = (b - a) / n; const s = st.find((x) => x >= raw) || raw; const o = []; for (let v = Math.ceil(a / s) * s; v <= b + 1e-9; v += s) o.push(+v.toFixed(3)); return o; };
+  const tick0 = (a, b, n) => { const st = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 25, 50]; const raw = (b - a) / n; const s = st.find((x) => x >= raw) || raw; const o = []; for (let v = Math.ceil(a / s) * s; v <= b + 1e-9; v += s) o.push(+v.toFixed(3)); return o; };
+  const tick = (a, b, n) => { let o = tick0(a, b, n); for (let k = n + 1; o.length < 3 && k <= n + 6; k++) o = tick0(a, b, k); return o; }; // 目盛りは少なくとも3つ
   let g = '';
   tick(la, lb, opt.nt || 3).forEach((v) => { g += `<line x1="${X0}" x2="${X1}" y1="${yL(v).toFixed(1)}" y2="${yL(v).toFixed(1)}" stroke="rgba(255,255,255,.1)"/><text class="ax" x="${X0 - 4}" y="${yL(v).toFixed(1)}" font-size="9.5" fill="#c8d0d8" text-anchor="end" dominant-baseline="central">${opt.lf ? opt.lf(v) : v}</text>`; });
-  if (Rr.length) tick(ra, rb, 3).forEach((v) => { g += `<text class="ax" x="${X1 + 4}" y="${yR(v).toFixed(1)}" font-size="9.5" fill="#c8d0d8" dominant-baseline="central">${opt.rf ? opt.rf(v) : v}</text>`; });
+  // 右軸の系列（変動指数）の目盛りも左側に置く（下半分）
+  if (Rr.length) tick(ra, rb, 3).forEach((v) => { g += `<line x1="${X0}" x2="${X1}" y1="${yR(v).toFixed(1)}" y2="${yR(v).toFixed(1)}" stroke="rgba(255,255,255,.1)"/><text class="ax" x="${X0 - 4}" y="${yR(v).toFixed(1)}" font-size="9.5" fill="#c8d0d8" text-anchor="end" dominant-baseline="central">${opt.rf ? opt.rf(v) : v}</text>`; });
   g += `<line x1="${xs(curIdx).toFixed(1)}" x2="${xs(curIdx).toFixed(1)}" y1="${Y0}" y2="${Y1}" stroke="rgba(255,255,255,.18)"/>`;
   series.forEach((sr) => { const y = sr.axis === 'r' ? yR : yL; let path = '', pen = false;
     sr.vals.forEach((v, i) => { if (v == null) { pen = false; return; } path += `${pen ? 'L' : 'M'}${xs(i).toFixed(1)} ${y(v).toFixed(1)}`; pen = true; });
@@ -2657,7 +2659,7 @@ function vitDetailHTML(n) {
   const HRc = '#2fbf4a', HRl = '#a8e6b4', BPc = '#ff5a5a', BPl = '#ffb0b0'; // 脈拍は緑、血圧は赤（日中は薄い色）
   const c1 = card('推定血圧と脈拍', '血圧 mmHg・脈拍 拍/分（□）', [['血圧 日中', BPl, false, r0(c.bpDay)], ['血圧 睡眠中', BPc, false, r0(c.bpS)], ['脈拍 日中', HRl, true, r0(c.hrDay)], ['脈拍 睡眠中', HRc, true, r0(c.hr)]],
     trendSVG(past, cur, [{ vals: col('bpDay'), color: BPl }, { vals: col('bpS'), color: BPc }, { vals: col('hrDay'), color: HRl, dash: true }, { vals: col('hr'), color: HRc, dash: true }], { tall: true, nt: 5, hMul: 1.1 })); // 血圧と脈拍は同じ左軸（目盛りは細かめ）。高さは1割増し
-  const c3 = card('降下度と変動指数', '左軸：降下度　右軸：変動指数（□）', [['血圧降下', BPc, false, pc(c.bpD)], ['脈拍降下', HRc, false, pc(c.hrD)], ['血圧変動', BPl, true, r1(c.bpW)], ['脈拍揺れ', HRl, true, r1(c.hrW)]],
+  const c3 = card('降下度と変動指数', '上：降下度　下：変動指数（□）', [['血圧降下', BPc, false, pc(c.bpD)], ['脈拍降下', HRc, false, pc(c.hrD)], ['血圧変動', BPl, true, r1(c.bpW)], ['脈拍揺れ', HRl, true, r1(c.hrW)]],
     trendSVG(past, cur, [{ vals: col('bpD'), color: BPc }, { vals: col('hrD'), color: HRc }, { vals: col('bpW'), color: BPl, dash: true, axis: 'r' }, { vals: col('hrW'), color: HRl, dash: true, axis: 'r' }], { right: true, tall: true, split: true, lf: (v) => `${Math.round(v * 100)}%` })); // 降下度は上半分、変動指数は下半分に描いて重ならないように
   return `<div class="vtbox"><div class="vttl">${past.length}夜の推移<small>（右端が ${esc(fDs(nd(n)))}・数字は今夜）</small></div><div class="vtg">${c1}${c3}</div></div>`;
 }
