@@ -463,8 +463,8 @@ details.set:not([open])>summary .sc,details.set[open]>summary .so{display:none}
   /* スマホ: 黒い枠を上の睡眠のまとめと同じ幅に広げ、拡大表示（バランスの推移）が大きく入る高さに */
   #view .radarp{padding-left:2px!important;padding-right:2px!important}#view .radarp .phead{padding:0 8px}#view .radarp .rwarn{margin:6px 6px 0}
   #view .radarw{align-items:center}#view .radarw .rd-m{max-width:322px;margin:0 auto} /* レーダーは前の大きさのまま（睡眠のまとめと1画面に収める） */}
-/* 睡眠診断 */
-/* 睡眠診断の下のボタン（横に3つ）。開いている間は赤い「閉じる」 */
+/* 睡眠分析 */
+/* 睡眠分析の下のボタン（横に3つ）。開いている間は赤い「閉じる」 */
 #view .morebar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
 #view .morebar .mbtn{min-height:38px;font-weight:700;padding:0 6px;white-space:nowrap}
 #view .morebar .mbtn.on{background:#d93a3a;border-color:#d93a3a;color:#fff}
@@ -2694,7 +2694,7 @@ function fitSegLabels() {
   });
 }
 addEventListener('resize', () => { clearTimeout(window.__fitT); window.__fitT = setTimeout(fitSegLabels, 150); });
-// ---------- 睡眠診断（バランスの下）: 各項目の評価から自動でコメントを作る。claude.ai で開いたときは Claude にも聞ける ----------
+// ---------- 睡眠分析（バランスの下）: 各項目の評価から自動でコメントを作る。claude.ai で開いたときは Claude にも聞ける ----------
 const DIAG_TIPS = {
   sleep: { low: '睡眠時間が短めです。寝る時刻を少し早めるなど、7時間前後を目安にしてみてください。', high: '睡眠時間が長めです。長く寝ても疲れが残る日が続くときは、眠りの質も気にかけてみてください。' },
   deep: { low: '深い睡眠（DEEP）が少なめです。就寝前のカフェイン・飲酒・遅い食事を控える、日中に体を動かす、入浴は就寝の1〜2時間前にする、などが深い眠りを助けるとされています。', high: '深い睡眠（DEEP）が多めです。前の日の寝不足や疲れの反動で増えることがあります。' },
@@ -2722,7 +2722,7 @@ function diagView(n) {
   const ms = window.__miss;
   if (ms && ms.n != null && Math.round(ms.n * 100) >= 15) lines.push(`<p class="dg-warn">脈拍が取れていない時間が ${esc(ms.v)} ありました。ベルトの締め具合やセンサーの位置を確かめてください。データが欠けた夜は、ステージや各項目の評価がずれることがあります。</p>`);
   const ai = aiDiag.get(n.id + '|' + d.src);
-  return `<div class="panel diagp"><div class="phead"><h3>睡眠診断</h3><button class="mini aiask" data-aiask="1" hidden>AI（Claude）に詳しく聞く</button></div>${lines.join('')}
+  return `<div class="panel diagp"><div class="phead"><h3>睡眠分析</h3><button class="mini aiask" data-aiask="1" hidden>AI（Claude）に詳しく聞く</button></div>${lines.join('')}
     <div class="dg-ai"${ai ? '' : ' hidden'}><span>Claude のコメント</span><div class="dg-ait">${ai ? esc(ai) : ''}</div></div>
     <p class="note dg-note">目安にもとづく自動のコメントで、医学的な診断ではありません。体調に不安があるときは医師に相談してください。</p></div>`;
 }
@@ -3106,7 +3106,7 @@ function sleepDial(n, a, useApl) {
   { const nt = (n.events || []).filter((e) => /トイレ/.test(e.text || '') && on != null && off != null && e.t >= on && e.t <= off).length, r = Math.max(0.1, 1 - 0.15 * nt);
     const x = r >= 0.85 ? (1 - r) / 0.45 : 1 / 3 + (1 - r / 0.85) / 1.5; // 得点率から評価の色へ（リングの色と同じ並び）
     window.__radar.splice(4, 0, { l: 'トイレ', v: `${nt}回`, key: 'toilet', r, c: sc(Math.min(1, x)), side: nt >= 2 ? 'high' : nt === 1 ? 'one' : 'ok', nt }); }
-  // 睡眠診断のコメント用
+  // 睡眠分析のコメント用
   window.__diag = { on, off, slp, score, hrDay, bpDay, hr, bpS, miss, src: useApl ? 'Apple' : 'BPI判定', stages: STAGES.map(([l], k) => [l, fDur(sec[k]), fr(k)]) };
   { const e = evalOf(miss, R_.miss); window.__miss = { v: pct(miss), c: sc(e ? e.x : null), n: miss }; } // データ欠損はレーダーの外（左上の空き）に表示
   // バランススコア: レーダー10項目の得点率の平均（100点満点）。右上の空きに表示
@@ -3195,7 +3195,7 @@ function rtmView(n) {
     <div class="panel"><div class="phead"><h3>推定血圧と脈拍</h3><button class="mini" data-raw="1" title="読み込んだCSVの測定データを別ウィンドウで表示">生データ</button><span class="leg" data-leg="pBP"></span></div><div class="plot tall" id="pBP"></div><div class="evl" id="evList"></div></div>
     <div class="panel"><div class="phead"><h3>波高値グラフ</h3><span class="leg" data-leg="pAmp"></span></div><div class="plot" id="pAmp"></div></div>`;
 }
-// 睡眠診断より下は、ボタンを押したときだけ表示（睡眠判定比較・各統計データ・波高値）。開いている間はボタンが「閉じる」
+// 睡眠分析より下は、ボタンを押したときだけ表示（睡眠判定比較・各統計データ・波高値）。開いている間はボタンが「閉じる」
 // 開いている欄は同じ夜のうちは覚えておく（BPI判定⇔Apple などの描き直しでも保つ）。日付のタブを変えると全部閉じた状態から
 let MORE_OPEN = new Set(), MORE_NID = null;
 const MORE = [['cmp', '睡眠判定比較'], ['st', '各統計データ'], ['amp', '波高値']];
