@@ -480,6 +480,9 @@ details.set:not([open])>summary .sc,details.set[open]>summary .so{display:none}
 #view .diagp p.dg-note{font-size:11px;line-height:1.35;margin:6px 0 0;color:var(--mute)} /* 注意書きは小さく行を詰めて */
 @media (max-width:760px){#view .diagp p.dg-note{font-size:10px;line-height:1.3;margin-top:4px}}
 #view .diagp .dg-sum{margin:2px 0 8px}
+#view .diagp .dg-com{margin:0 0 10px;padding:8px 10px;border-radius:8px;background:rgba(127,127,127,.08);line-height:1.7}
+#view .diagp .dg-com p{margin:0 0 6px}
+#view .diagp .dg-com p:last-child{margin-bottom:0}
 #view .diagp .dg-good>span,#view .diagp .dg-bad>span,#view .diagp .dg-ai>span{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;margin-right:8px}
 #view .diagp .dg-good>span{background:rgba(47,191,74,.15);color:#1f8f3a}
 #view .diagp .dg-bad>span{background:rgba(240,160,40,.18);color:#b06a00}
@@ -2709,12 +2712,52 @@ const DIAG_TIPS = {
   toilet: { high: '夜中にトイレで2回以上起きています。就寝前の水分・カフェイン・アルコールを控えめにしてみてください。続くときは医師（泌尿器科など）に相談してください。' },
 };
 const aiDiag = new Map(); // 夜ごとの Claude のコメント（この画面を開いている間だけ覚える）
+/* 定型の総評（12/24）: 各項目の評価から、文章のコメントを組み立てる。AI に聞かなくても出る */
+const DIAG_BAD = { /* 気になる点の言い方（どれも「〜め」で終わり、つなげて読めるように） */
+  sleep: { low: '睡眠時間が短め', high: '睡眠時間が長め' }, deep: { low: '深い眠りが少なめ', high: '深い眠りが多め' },
+  rem: { low: 'REM が少なめ', high: 'REM が多め' }, wake: { high: '夜中に目が覚めている時間が長め' },
+  hr: { high: '睡眠中の脈拍が高め', low: '睡眠中の脈拍がかなり低め' }, hrDip: { low: '眠っても脈拍の下がり方が小さめ' },
+  hrVar: { high: '脈拍の揺れが大きめ' }, sbp: { high: '推定血圧が高め' }, bpDip: { low: '眠っても血圧の下がり方が小さめ', high: '眠ると血圧が下がりすぎ気味' },
+  bpVar: { high: '血圧の揺れが大きめ' }, toilet: { high: 'トイレで起きた回数が多め' },
+};
+const DIAG_GOOD = { sleep: '睡眠時間が十分だったこと', deep: '深い眠りがしっかり取れていたこと', rem: 'REM の割合が目安どおりだったこと', wake: '夜中の目覚めが少なかったこと',
+  hr: '睡眠中の脈拍が落ち着いていたこと', hrVar: '脈拍の揺れが小さかったこと', sbp: '推定血圧が落ち着いていたこと', bpVar: '血圧の揺れが小さかったこと', toilet: '夜中にトイレで起きなかったこと' };
+function diagComment(it, d) {
+  const sc = d.score, bad = it.filter((x) => x.r != null && x.r < 0.7 && DIAG_BAD[x.key] && DIAG_BAD[x.key][x.side]).sort((p, q) => p.r - q.r);
+  const good = it.filter((x) => x.r != null && x.r >= 0.85);
+  const has = (k) => good.some((x) => x.key === k);
+  /* 1) 全体の印象 */
+  const imp = sc == null ? null : sc >= 85 ? 'よく眠れて、しっかり休めた夜' : sc >= 75 ? 'おおむね良く眠れた夜' : sc >= 65 ? (bad.length ? 'まずまず、でも休まりきらなかった夜' : 'まずまずの夜')
+    : sc >= 50 ? '休まりきらなかった夜' : '眠りが浅く、疲れが残りやすい夜';
+  const ph = bad.slice(0, 2).map((x) => { let t = DIAG_BAD[x.key][x.side]; if (x.r >= 0.5) t = t.replace(/(が|方が)(?=[^が]*め$)/, '$1やや'); return t; });
+  const cause = ph.length === 2 ? `${ph[0]}で、${ph[1]}だったため` : ph.length === 1 ? `${ph[0]}だったため` : '目安から大きく外れた項目がなく';
+  const out = [];
+  out.push(`全体としては、${cause}${imp ? `、スコア${sc}は「${imp}」という印象です。` : '、おおむね目安の範囲の夜でした。'}`);
+  /* 2) 良かった点 */
+  const gp = []; let dipBoth = has('hrDip') && has('bpDip');
+  if (dipBoth) gp.push('夜間に脈拍と推定血圧がしっかり下がっていたこと'); else { if (has('hrDip')) gp.push('夜間に脈拍がしっかり下がっていたこと'); if (has('bpDip')) gp.push('夜間に推定血圧がしっかり下がっていたこと'); }
+  for (const x of good) if (DIAG_GOOD[x.key] && gp.length < 3) gp.splice(dipBoth || has('hrDip') || has('bpDip') ? gp.length - 1 : gp.length, 0, DIAG_GOOD[x.key]);
+  if (gp.length) {
+    const why = (has('hrDip') || has('bpDip')) ? '体が夜にきちんと休む状態に入れていた様子がうかがえます。' : has('deep') ? '体の回復に大切な深い眠りが取れていたと考えられます。' : has('sleep') ? '眠る時間はしっかり確保できていました。' : '';
+    out.push(`良かった点は、${gp.length > 1 ? gp.slice(0, -1).join('、') + 'や、' + gp[gp.length - 1] : gp[0]}です。${why}`);
+  }
+  /* 3) 気になる点のまとめ（詳しい助言は下の「気になる点」） */
+  if (bad.length) {
+    const k = bad[0].key, side = bad[0].side;
+    const next = k === 'sleep' && side === 'low' ? 'まずは睡眠時間を確保することが、いちばんの近道になりそうです。' : k === 'deep' ? '深い眠りを増やすには、寝る前の過ごし方を整えるのが効果的です。'
+      : (k === 'hrDip' || k === 'bpDip' || k === 'hr' || k === 'sbp') ? '寝る前の飲酒・食事・入浴の時刻を見直すと、夜の脈拍や血圧が落ち着きやすくなります。'
+      : (k === 'wake' || k === 'toilet') ? '夜中に目が覚める原因（寝室の環境や就寝前の水分など）を減らすと、眠りがまとまりやすくなります。' : '下の「気になる点」も参考にしてください。';
+    out.push(next);
+  }
+  return out;
+}
 function diagView(n) {
   const it = window.__radar, d = window.__diag; if (!it || !d) return '';
   const good = it.filter((x) => x.r != null && x.r >= 0.85).sort((p, q) => q.r - p.r), bad = it.filter((x) => x.r != null && (x.r < 0.7 || (x.key === 'toilet' && x.nt >= 2))).sort((p, q) => p.r - q.r); // 気になる点は黄〜赤（得点率 70% 未満）だけ
   const bs = d.balance, lvl = bs == null ? '' : bs >= 90 ? 'とても良いバランスでした。' : bs >= 80 ? 'おおむね良いバランスでした。' : bs >= 70 ? 'いくつか気になる項目があります。' : '目安から外れている項目が多めです。';
   const lines = [];
   lines.push(`<p class="dg-sum"><b>${esc(fT(d.on))} に入眠、${esc(fT(d.off))} に起床、睡眠時間 ${esc(fDur(d.slp))}</b>（睡眠スコア ${d.score == null ? '—' : d.score}・バランス ${bs == null ? '—' : bs}）。${esc(lvl)}</p>`);
+  { const cm = diagComment(it, d); if (cm.length) lines.push(`<div class="dg-com">${cm.map((t) => `<p>${esc(t)}</p>`).join('')}</div>`); }
   if (good.length) lines.push(`<p class="dg-good"><span>良かった点</span>${good.slice(0, 4).map((x) => `${esc(x.l)}（${esc(x.v)}）`).join('、')}</p>`);
   const tips = bad.map((x) => { const t = DIAG_TIPS[x.key] && DIAG_TIPS[x.key][x.side]; return t ? `<li><b style="color:${x.c}">${esc(x.l)} ${esc(x.v)}</b> ${esc(t)}</li>` : ''; }).filter(Boolean);
   if (tips.length) lines.push(`<div class="dg-bad"><span>気になる点</span><ul>${tips.join('')}</ul></div>`);
