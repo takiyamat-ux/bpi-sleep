@@ -2039,6 +2039,15 @@ function renderTabs() {
   t.unshift('<button class="tab thelp" data-help="1" title="タブの使い方" aria-label="タブの使い方">?</button>'); // タブのヘルプ（左端）
   if (sleepNights().length > 1) t.splice(1, 0, `<button class="tab" role="tab" data-id="sum" aria-selected="${current === 'sum'}">集計</button>`);
   $('#tabs').innerHTML = t.join('');
+  /* 選んでいる夜が変わったら、タブの列を横に動かして、選んでいるタブが画面の中央に来るようにする（スワイプで夜を切り替えたときも。12/25） */
+  if (renderTabs.cur !== current) {
+    const first = renderTabs.cur === undefined; renderTabs.cur = current;
+    requestAnimationFrame(() => {
+      const bar = $('#tabs'), tb = bar && bar.querySelector('.tab[aria-selected="true"]'); if (!tb) return;
+      const left = tb.offsetLeft - bar.offsetLeft - (bar.clientWidth - tb.offsetWidth) / 2;
+      bar.scrollTo({ left: Math.max(0, left), behavior: first ? 'auto' : 'smooth' });
+    });
+  }
 }
 function disarm() { if (delArm) { delArm = null; clearTimeout(delTimer); renderTabs(); } }
 // タブを長押し（0.6秒）すると、日付の後ろに文字を足せる（日付は変えられない）。文字のあるタブは集計・推移・バランスに入れない
@@ -3551,15 +3560,25 @@ function render() {
     clearTimeout(badge.t); badge.t = setTimeout(() => b.classList.remove('show'), 900);
   };
   const reset = (anim) => { v.classList.toggle('swp', !!anim); v.style.transform = ''; v.style.opacity = ''; };
-  v.addEventListener('touchstart', (e) => {
+  const begin = (x, y, target) => {
     st = null;
-    if (e.touches.length !== 1 || current === 'sum' || skip(e.target)) return;
-    const n = nights.find((x) => x.id === current); if (!n || n.rtm) return;
-    st = { x: e.touches[0].clientX, y: e.touches[0].clientY, dir: 0 };
-  }, { passive: true });
-  v.addEventListener('touchmove', (e) => {
+    if (current === 'sum' || skip(target)) return;
+    const n = nights.find((q) => q.id === current); if (!n || n.rtm) return;
+    st = { x, y, dir: 0 };
+  };
+  v.addEventListener('touchstart', (e) => { if (e.touches.length !== 1) { st = null; return; } begin(e.touches[0].clientX, e.touches[0].clientY, e.target); }, { passive: true });
+  v.addEventListener('touchmove', (e) => { move(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
+  v.addEventListener('touchend', () => end());
+  /* パソコンで開いたスマホ表示のデモ（デモの枠の中）では、マウスで左右にドラッグしても切り替える */
+  if (location.href === 'about:srcdoc') {
+    v.addEventListener('mousedown', (e) => { if (e.button === 0) begin(e.clientX, e.clientY, e.target); });
+    addEventListener('mousemove', (e) => { if (st) move(e.clientX, e.clientY, e); });
+    addEventListener('mouseup', () => { if (st) end(); });
+    v.addEventListener('click', (e) => { if (Date.now() - (end.at || 0) < 300) { e.stopPropagation(); e.preventDefault(); } }, true); /* ドラッグのあとのクリックは無視 */
+  }
+  function move(cx, cy, e) {
     if (!st) return;
-    const dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
+    const dx = cx - st.x, dy = cy - st.y;
     if (!st.dir) { if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return; st.dir = Math.abs(dx) > Math.abs(dy) * 1.5 ? 1 : -1; }
     if (st.dir !== 1) return;
     e.preventDefault();
@@ -3567,9 +3586,10 @@ function render() {
     const k = nb ? 0.6 : 0.2; /* 隣の夜がないときは少しだけ動く */
     v.classList.remove('swp'); v.style.transform = `translateX(${dx * k}px)`; v.style.opacity = String(1 - Math.min(0.5, Math.abs(dx) / innerWidth * (nb ? 0.8 : 0.3)));
     st.dx = dx;
-  }, { passive: false });
-  v.addEventListener('touchend', () => {
+  }
+  function end() {
     if (!st || st.dir !== 1) { st = null; return; }
+    end.at = Date.now();
     const dx = st.dx || 0; st = null;
     const list = order(), i = list.findIndex((n) => n.id === current), nb = list[dx < 0 ? i + 1 : i - 1];
     if (Math.abs(dx) < 60 || !nb) {
@@ -3587,7 +3607,7 @@ function render() {
       requestAnimationFrame(() => { sc.scrollTop = y; reset(true); requestAnimationFrame(() => { sc.scrollTop = y; }); });
       setTimeout(() => { if (Math.abs(sc.scrollTop - y) > 2) sc.scrollTop = y; }, 350);
     }, 190);
-  });
+  }
   v.addEventListener('touchcancel', () => { if (st && st.dir === 1) reset(true); st = null; });
   v.addEventListener('transitionend', () => v.classList.remove('swp'));
 })();
